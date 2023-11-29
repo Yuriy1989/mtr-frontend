@@ -36,12 +36,12 @@ const Main = () => {
   return (
     <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}>
       <Layout>
-        <Sider style={siderStyle}>Sider</Sider>
+      <Header>InfoMTR</Header>
         <Layout>
-          <Header style={headerStyle}>Header</Header>
+          <Sider style={siderStyle}>Sider</Sider>
           <Content style={contentStyle}>Content</Content>
-          <Footer style={footerStyle}>Footer</Footer>
         </Layout>
+        <Footer style={footerStyle}>Footer</Footer>
       </Layout>
     </Space>
   )

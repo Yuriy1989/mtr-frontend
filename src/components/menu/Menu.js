@@ -1,8 +1,8 @@
 import React from 'react';
 import { LaptopOutlined, NotificationOutlined, UserOutlined } from '@ant-design/icons';
-import { Breadcrumb, Layout, Menu, theme } from 'antd';
-const { Header, Content, Footer, Sider } = Layout;
-const items1 = ['1', '2', '3'].map((key) => ({
+import { Layout, Menu, theme } from 'antd';
+const { Header, Content, Sider } = Layout;
+const  items1 = ['1', '2', '3'].map((key) => ({
   key,
   label: `nav ${key}`,
 }));
@@ -28,29 +28,10 @@ const MainMenu = () => {
       } = theme.useToken();
       return (
         <Layout>
-          <Header
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <div className="demo-logo" />
-            <Menu theme="dark" mode="horizontal" defaultSelectedKeys={['2']} items={items1} />
+          <Header>
+            InfoMTR
           </Header>
-          <Content
-            style={{
-              padding: '0 50px',
-            }}
-          >
-            <Breadcrumb
-              style={{
-                margin: '16px 0',
-              }}
-            >
-              <Breadcrumb.Item>Home</Breadcrumb.Item>
-              <Breadcrumb.Item>List</Breadcrumb.Item>
-              <Breadcrumb.Item>App</Breadcrumb.Item>
-            </Breadcrumb>
+          <Content>
             <Layout
               style={{
                 padding: '24px 0',
@@ -83,13 +64,6 @@ const MainMenu = () => {
               </Content>
             </Layout>
           </Content>
-          <Footer
-            style={{
-              textAlign: 'center',
-            }}
-          >
-            Ant Design ©2023 Created by Ant UED
-          </Footer>
         </Layout>
       );
 }
