@@ -1,10 +1,8 @@
-import Main from '../../pages/Main';
-import MainMenu from '../menu/Menu';
+import Main from '../../pages/main';
 
 function App() {
   return (
     <>
-      <MainMenu/>
       <Main/>
     </>
   );
