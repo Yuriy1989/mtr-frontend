@@ -1,29 +1,25 @@
 .headerStyle {
     textAlign: 'center';
-    color: '#fff';
-    height: 64;
-    paddingInline: 50;
-    lineHeight: '64px';
-    backgroundColor: '#7dbcea';
+    color: '#333333';
+    height: 640;
 }
   
 .contentStyle {
     textAlign: 'center';
-    minHeight: 120;
+    Height: 120;
     lineHeight: '120px';
     color: '#fff';
-    backgroundColor: '#108ee9';
+    background-color: '#108ee9';
 }
   
 .siderStyle {
     textAlign: 'center';
     lineHeight: '120px';
     color: '#fff';
-    backgroundColor: '#3ba0e9';
+    background-color: '#3ba0e9';
 }
   
 .footerStyle {
     textAlign: 'center';
     color: '#fff';
-    backgroundColor: '#7dbcea';
 }
