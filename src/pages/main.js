@@ -4,6 +4,12 @@ import styleMain from './main.module.css';
 import MainMenu from '../components/menu/Menu';
 const { Header, Footer, Sider, Content } = Layout;
 
+const footerStyle = {
+  textAlign: 'center',
+  color: '#fff',
+  backgroundColor: '#7dbcea',
+};
+
 const Main = () => {
   return (
     <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}>
@@ -19,7 +25,7 @@ const Main = () => {
             <p>test</p>
           </Content>
         </Layout>
-        <Footer className={styleMain.footerStyle}>Footer</Footer>
+        <Footer style={footerStyle}>Footer</Footer>
       </Layout>
     </Space>
   )
