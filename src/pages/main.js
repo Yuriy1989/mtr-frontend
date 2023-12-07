@@ -1,31 +1,40 @@
 import React from 'react';
-import { Layout, Space } from 'antd';
+import { Layout, Space, Divider } from 'antd';
 import styleMain from './main.module.css';
 import MainMenu from '../components/menu/Menu';
 const { Header, Footer, Sider, Content } = Layout;
 
+const headerStyle = {
+  textAlign: 'left',
+  color: '#fff',
+  backgroundColor: '#001529',
+};
+
 const footerStyle = {
   textAlign: 'center',
   color: '#fff',
-  backgroundColor: '#7dbcea',
+  backgroundColor: '#001529',
 };
+
+const year = new Date();
 
 const Main = () => {
   return (
     <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}>
       <Layout>
-      <Header>InfoMTR</Header>
+      <Header style={headerStyle}>Информационная система материально-технических ресурсов</Header>
         <Layout>
           <Sider className={styleMain.siderStyle}>
             <MainMenu/>
           </Sider>
+          <Divider orientation="left">Пользователи</Divider>
           <Content className={styleMain.contentStyle}>
             <p>test</p>
             <p>test</p>
             <p>test</p>
           </Content>
         </Layout>
-        <Footer style={footerStyle}>Footer</Footer>
+        <Footer style={footerStyle}>© {year.getFullYear()}</Footer>
       </Layout>
     </Space>
   )
