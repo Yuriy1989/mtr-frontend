@@ -27,8 +27,8 @@ const Main = () => {
           <Sider className={styleMain.siderStyle}>
             <MainMenu/>
           </Sider>
-          <Divider orientation="left">Пользователи</Divider>
           <Content className={styleMain.contentStyle}>
+          <Divider orientation="left">Пользователи</Divider>
             <p>test</p>
             <p>test</p>
             <p>test</p>
