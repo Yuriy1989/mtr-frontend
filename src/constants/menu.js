@@ -35,7 +35,30 @@ export const MENU_NAME = [
     FileTextOutlined,
 ];
 
-export const OBJECT_MENU = {
-    'icon': FileDoneOutlined,
-     
-}
+export const OBJECT_MENU = [
+    {
+        'icon': FileDoneOutlined,
+        'nameMenu': 'Главная',
+        'menuLevel_2': menuLevel_2_Orders,
+    },
+    {
+        'icon': FileTextOutlined,
+        'nameMenu': 'Приложение № 3',
+        'menuLevel_2': [1,2,3],
+    },
+    {
+        'icon': FileTextOutlined,
+        'nameMenu': 'Отчеты',
+        'menuLevel_2': [1,2,3],
+    },
+    {
+        'icon': FileTextOutlined,
+        'nameMenu': 'Справочники',
+        'menuLevel_2': menuLevel_2_Directories,
+    },
+    {
+        'icon': LaptopOutlined,
+        'nameMenu': 'Настройки',
+        'menuLevel_2': [1,2,3],
+    }
+]
