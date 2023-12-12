@@ -2,6 +2,7 @@ import React from 'react';
 import { Layout, Space, Divider } from 'antd';
 import styleMain from './main.module.css';
 import MainMenu from '../components/menu/Menu';
+import Users from '../components/users/Users';
 const { Header, Footer, Sider, Content } = Layout;
 
 const headerStyle = {
@@ -29,9 +30,7 @@ const Main = () => {
           </Sider>
           <Content className={styleMain.contentStyle}>
           <Divider orientation="left">Пользователи</Divider>
-            <p>test</p>
-            <p>test</p>
-            <p>test</p>
+          <Users></Users>
           </Content>
         </Layout>
         <Footer style={footerStyle}>© {year.getFullYear()}</Footer>
