@@ -23,14 +23,15 @@ const Main = () => {
   return (
     <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}>
       <Layout>
-      <Header style={headerStyle}>Информационная система материально-технических ресурсов</Header>
+        <Header style={headerStyle}>Информационная система материально-технических ресурсов</Header>
         <Layout>
           <Sider className={styleMain.siderStyle}>
-            <MainMenu/>
+            <MainMenu />
           </Sider>
           <Content className={styleMain.contentStyle}>
-          <Divider orientation="left">Пользователи</Divider>
-          <Users></Users>
+            <Divider orientation="left">Пользователи</Divider>
+            <p>123</p>
+            <Users />
           </Content>
         </Layout>
         <Footer style={footerStyle}>© {year.getFullYear()}</Footer>

@@ -1,14 +1,14 @@
 .contentStyle {
-    textAlign: 'center';
+    text-align: 'center';
     Height: 120;
-    lineHeight: '120px';
+    line-height: '120px';
     color: '#fff';
     background-color: '#108ee9';
 }
   
 .siderStyle {
-    textAlign: 'center';
-    lineHeight: '120px';
+    text-align: 'center';
+    line-height: '120px';
     color: '#fff';
     background-color: '#3ba0e9';
 }
