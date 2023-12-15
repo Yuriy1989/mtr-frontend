@@ -1,10 +1,14 @@
+import { Router, Routes, Route } from 'react-router-dom';
 import Main from '../../pages/main';
+import Users from '../../pages/users';
 
 function App() {
   return (
-    <>
-      <Main/>
-    </>
+    <Router>
+      <Routes>
+        <Main/>
+      </Routes>
+    </Router>
   );
 }
 

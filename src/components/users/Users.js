@@ -1,33 +1,6 @@
 
-import { Button, Form, Input } from 'antd';
-import { useEffect, useState } from 'react';
-
-
-const SubmitButton = ({ form }) => {
-  const [submittable, setSubmittable] = useState(false);
-
-  // Watch all values
-  const values = Form.useWatch([], form);
-  useEffect(() => {
-    form
-      .validateFields({
-        validateOnly: true,
-      })
-      .then(
-        () => {
-          setSubmittable(true);
-        },
-        () => {
-          setSubmittable(false);
-        },
-      );
-  }, [values]);
-  return (
-    <Button type="primary" htmlType="submit" disabled={!submittable}>
-      Сохранить
-    </Button>
-  );
-};
+import { Form, Input } from 'antd';
+import SubmitButton from '../button/Button';
 
 const Users = () => {
   const [form] = Form.useForm();
