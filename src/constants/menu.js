@@ -5,36 +5,75 @@ import {
 } from '@ant-design/icons';
 
 export const menuLevel_2_Orders = [
-    'Создать',
-    'Просмотр',
-    'Печать',
+    {
+        'name': 'Создать',
+        'url':'/users'
+    },
+    {
+        'name': 'Просмотр',
+        'url':'/users'
+    },
+    {
+        'name': 'Печать',
+        'url':'/users'
+    },
 ];
 export const menuLevel_2_Directories = [
-    'Пользователи',
-    'Склады',
-    'Отделы',
-    'Участки',
-    'Филиалы',
-    'Объекты',
-    'Режимы доставки',
-    'Единицы изменения',
+    {
+        'name': 'Пользователи',
+        'url':'/users'
+    },
+    {
+        'name': 'Склады',
+        'url':'/users'
+    },
+    {
+        'name': 'Отделы',
+        'url':'/users'
+    },
+    {
+        'name': 'Участки',
+        'url':'/users'
+    },
+    {
+        'name': 'Филиалы',
+        'url':'/users'
+    },
+    {
+        'name': 'Объекты',
+        'url':'/users'
+    },
+    {
+        'name': 'Режимы доставки',
+        'url':'/users'
+    },
+    {
+        'name': 'Единицы изменения',
+        'url':'/users'
+    },
 ];
 
 export const OBJECT_MENU = [
     {
         'icon': FileDoneOutlined,
         'nameMenu': 'Главная',
+        'menuLevel_2': [],
+        'url': '/'
+    },
+    {
+        'icon': FileDoneOutlined,
+        'nameMenu': 'Распоряжения',
         'menuLevel_2': menuLevel_2_Orders,
     },
     {
         'icon': FileTextOutlined,
         'nameMenu': 'Приложение № 3',
-        'menuLevel_2': [1,2,3],
+        'menuLevel_2': menuLevel_2_Orders,
     },
     {
         'icon': FileTextOutlined,
         'nameMenu': 'Отчеты',
-        'menuLevel_2': [1,2,3],
+        'menuLevel_2': menuLevel_2_Orders,
     },
     {
         'icon': FileTextOutlined,
@@ -44,6 +83,6 @@ export const OBJECT_MENU = [
     {
         'icon': LaptopOutlined,
         'nameMenu': 'Настройки',
-        'menuLevel_2': [1,2,3],
+        'menuLevel_2': menuLevel_2_Orders,
     }
 ]

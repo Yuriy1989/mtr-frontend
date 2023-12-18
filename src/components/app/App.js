@@ -1,14 +1,13 @@
-import { Router, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Main from '../../pages/main';
 import Users from '../../pages/users';
 
 function App() {
   return (
-    <Router>
-      <Routes>
-        <Main/>
-      </Routes>
-    </Router>
+    <Routes>
+        <Route path='/' element={<Main />} />
+        <Route path='/users' element={<Users />} />
+    </Routes>
   );
 }
 
