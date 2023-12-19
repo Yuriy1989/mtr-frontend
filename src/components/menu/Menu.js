@@ -9,11 +9,12 @@ const catalog = OBJECT_MENU.map((item, index) => {
   return {
     key: `sub${key}`,               //index верхнего меню
     icon: React.createElement(item.icon), //иконка верхнего меню
-    label: `${item.nameMenu}`,          //наименование верхнего меню
+    label: item.menuLevel_2.length === 0 ? <NavLink to={`${item.url}`}>{item.nameMenu}</NavLink>
+     : item.nameMenu,          //наименование верхнего меню
     children: item.menuLevel_2.length !== 0 ? item.menuLevel_2.map((_, j) => {
       return {
         key: `${uuidv4()}`,  //index нижнего меню
-        label: <NavLink to="/users">{item.menuLevel_2[j].name}</NavLink>,  //наименование нижнего меню
+        label: <NavLink to={`${item.menuLevel_2[j].url}`}>{item.menuLevel_2[j].name}</NavLink>,  //наименование нижнего меню
       };
     }) : null,
   };
@@ -22,11 +23,12 @@ const catalog = OBJECT_MENU.map((item, index) => {
 
 const MainMenu = () => {
 
+
+
   return (
     <Menu
       mode="inline"
       defaultSelectedKeys={['1']}
-      defaultOpenKeys={['sub1']}
       style={{
         height: '100%',
       }}

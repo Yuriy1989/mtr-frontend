@@ -29,7 +29,7 @@ export const menuLevel_2_Directories = [
     },
     {
         'name': 'Отделы',
-        'url':'/users'
+        'url':'/groups'
     },
     {
         'name': 'Участки',
