@@ -1,6 +1,8 @@
 
 import { Divider, Form, Input } from 'antd';
 import SubmitButton from '../components/button/Button';
+import { api } from '../utils/Api';
+import { useEffect } from 'react';
 
 const Users = () => {
   const [form] = Form.useForm();
@@ -12,6 +14,17 @@ const Users = () => {
   const onFinish = (values) => {
     console.log('Success:', values);
   };
+
+  const getTest = () => {
+    api.setUser()
+      .then(res => {
+        console.log(res);
+      })
+  }
+
+  useEffect(() => {
+    getTest();
+  }, []);
 
   return (
     <>
@@ -46,7 +59,7 @@ const Users = () => {
 
         <Form.Item
           label="Имя"
-          name="username"
+          name="firstName"
           rules={[{ required: true, message: 'Введите имя пользователя' }]}
         >
           <Input placeholder='Имя'/>
@@ -54,10 +67,18 @@ const Users = () => {
 
         <Form.Item
           label="Отчество"
-          name='patronymic'
+          name='lastName'
           rules={[{ required: true, message: 'Введите отчество' }]}
         >
           <Input placeholder='Отчество' />
+        </Form.Item>
+
+        <Form.Item
+          label="Логин"
+          name='username'
+          rules={[{ required: true, message: 'Введите логин' }]}
+        >
+          <Input placeholder='Логин' />
         </Form.Item>
 
         <Form.Item

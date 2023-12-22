@@ -23,14 +23,13 @@ const catalog = OBJECT_MENU.map((item, index) => {
 
 const MainMenu = () => {
 
-
-
   return (
     <Menu
       mode="inline"
       defaultSelectedKeys={['1']}
       style={{
         height: '100%',
+        width: '220px',
       }}
       items={catalog}
     />
