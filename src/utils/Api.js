@@ -7,10 +7,8 @@ class Api {
     return fetch(`${this._baseUrl}`, {
        method: 'GET',
     })
-    //  .then(res => res.json())
-    //  .then((data) => {
-    //     console.log(data);
-    //   })
+     .then(res => res.ok ? res : Promise.reject(res.status))
+     .catch(console.log)
     }
 }
 
