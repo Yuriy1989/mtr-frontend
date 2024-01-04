@@ -1,3 +1,5 @@
+const headersWithContentType = { "Content-Type": "application/json" };
+
 class Api {
   constructor(options) {
     this._baseUrl = options.baseUrl;
@@ -10,6 +12,15 @@ class Api {
      .then(res => res.ok ? res : Promise.reject(res.status))
      .catch(console.log)
     }
+
+  registerUser(userData) {
+    console.log(userData);
+    return fetch(`${this._baseUrl}/users/`, {
+      method: 'POST',
+      headers: headersWithContentType,
+      body: JSON.stringify(userData),
+    })
+  }  
 }
 
 export const api = new Api({

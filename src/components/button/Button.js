@@ -6,6 +6,11 @@ const SubmitButton = ({ form }) => {
   
     // Watch all values
     const values = Form.useWatch([], form);
+    
+    const handleClick = (values) => {
+      console.log(values);
+    }
+
     useEffect(() => {
       form
         .validateFields({
@@ -22,7 +27,7 @@ const SubmitButton = ({ form }) => {
     }, [values]);
     
     return (
-      <Button type="primary" htmlType="submit" disabled={!submittable}>
+      <Button type="primary" htmlType="submit" onClick={handleClick} disabled={!submittable}>
         Сохранить
       </Button>
     );

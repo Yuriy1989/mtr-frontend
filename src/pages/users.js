@@ -12,19 +12,23 @@ const Users = () => {
   }
 
   const onFinish = (values) => {
-    console.log('Success:', values);
+    api.registerUser(values)
+    .then(res => {
+      console.log(res);
+    })
+    // console.log('Success:', values);
   };
 
-  const getTest = () => {
-    api.setUser()
-      .then(res => {
-        console.log(res);
-      })
-  }
+  // const getTest = () => {
+  //   api.setUser()
+  //     .then(res => {
+  //       console.log(res);
+  //     })
+  // }
 
-  useEffect(() => {
-    getTest();
-  }, []);
+  // useEffect(() => {
+  //   getTest();
+  // }, []);
 
   return (
     <>
