@@ -8,7 +8,7 @@ const SubmitButton = ({ form }) => {
     const values = Form.useWatch([], form);
     
     const handleClick = (values) => {
-      console.log(values);
+      console.log('values');
     }
 
     useEffect(() => {

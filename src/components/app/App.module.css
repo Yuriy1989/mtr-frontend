@@ -17,6 +17,7 @@
 .siderStyle {
   text-align: 'center';
   line-height: '120px';
+  margin-right: 20px;
   color: '#fff';
   background-color: '#3ba0e9';
 }
