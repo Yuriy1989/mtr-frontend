@@ -12,7 +12,8 @@ class Api {
      .then(res => res.ok ? res : Promise.reject(res.status))
      .catch(console.log)
     }
-
+    
+  //создание нового пользователя  
   registerUser(userData) {
     console.log(userData);
     return fetch(`${this._baseUrl}/users/`, {
@@ -20,7 +21,16 @@ class Api {
       headers: headersWithContentType,
       body: JSON.stringify(userData),
     })
-  }  
+  }
+
+  //создание новой группы(отдела)
+  createDepartment(departmentData) {
+    return fetch(`${this._baseUrl}/departments/`, {
+      method: 'POST',
+      headers: headersWithContentType,
+      body: JSON.stringify(departmentData),
+    })
+  }
 }
 
 export const api = new Api({

@@ -8,7 +8,7 @@ const SubmitButton = ({ form }) => {
     const values = Form.useWatch([], form);
     
     const handleClick = (values) => {
-      console.log('values');
+      console.log(values);
     }
 
     useEffect(() => {
@@ -28,7 +28,7 @@ const SubmitButton = ({ form }) => {
     
     return (
       <Button type="primary" htmlType="submit" onClick={handleClick} disabled={!submittable}>
-        Сохранить
+        Добавить
       </Button>
     );
   };
