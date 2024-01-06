@@ -15,7 +15,6 @@ class Api {
     
   //создание нового пользователя  
   registerUser(userData) {
-    console.log(userData);
     return fetch(`${this._baseUrl}/users/`, {
       method: 'POST',
       headers: headersWithContentType,
@@ -30,6 +29,15 @@ class Api {
       headers: headersWithContentType,
       body: JSON.stringify(departmentData),
     })
+  }
+
+  //получение всех групп(отделов)
+  getDepartmentsAll() {
+    return fetch(`${this._baseUrl}/departments`, {
+      method: 'GET',
+    })
+    .then(res => res.ok ? res.json() : Promise.reject(res.status))
+    .catch(console.log)
   }
 }
 

@@ -1,22 +1,81 @@
-import { Divider, Form, Input } from 'antd';
+import { Divider, Form, Input, Layout, Table } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/Api'
+import { useEffect, useState } from 'react';
+import { v4 as uuidv4 } from 'uuid';
 
 const Departments = () => {
   const [form] = Form.useForm();
+  const [dataDepartments, setDataDepartments] = useState([]);
+  const [flag, setFlag] = useState({});
 
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
   }
 
+  console.log('flag', flag);
+
   const onFinish = (values) => {
+    console.log('values', values);
+    setFlag(values);
+    console.log('flag', flag);
+    // setDataDepartments([...values]);
     api.createDepartment(values)
     .then(res => {
       if(res.success === true) {
-        console.log(res);
+        console.log('res', res.success);
+        setFlag(values);
+        // getDepartments();
       }
     })
   };
+
+  const columns = [
+    {
+      title: '#',
+      dataIndex: 'id',
+      // key: `${uuidv4()}`,
+    },
+    {
+      title: 'Name',
+      dataIndex: 'nameDepartment',
+      // key: `${uuidv4()}`,
+      render: (nameDepartment) => <a>{nameDepartment}</a>,
+    }
+  ]
+
+  const data = [
+    {
+      key: '1',
+      namex: 'John Brown',
+      index: 32,
+    },
+    {
+      key: '2',
+      namex: 'Jim Green',
+      index: 30,
+    },
+    {
+      key: '3',
+      namex: 'Joe Black',
+      index: 23,
+    },
+  ]
+
+  const getDepartments = async () => {
+    const datax = await api.getDepartmentsAll()
+    console.log('dataDepartments');
+    console.log('datax', datax);
+    setDataDepartments(datax);
+    console.log(dataDepartments);
+  }
+
+  useEffect(() => {
+    const test = getDepartments();
+    // console.log('effect');
+    // setDataDepartments(test);
+    console.log(dataDepartments);
+  }, [flag])
 
   return (
     <>
@@ -57,6 +116,10 @@ const Departments = () => {
            <SubmitButton form={form} />
         </Form.Item>
       </Form>
+      <Layout style={{ padding: '0 24px 24px' }}>
+        <Table columns={columns} dataSource={dataDepartments}/>
+      </Layout>
+      <button onClick={getDepartments}>click</button>
     </>
   )
 }
