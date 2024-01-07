@@ -1,81 +1,61 @@
 import { Divider, Form, Input, Layout, Table } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/Api'
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import TableDirectories from '../components/dataTable/DataTable';
 
 const Departments = () => {
   const [form] = Form.useForm();
   const [dataDepartments, setDataDepartments] = useState([]);
-  const [flag, setFlag] = useState({});
 
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
   }
 
-  console.log('flag', flag);
-
-  const onFinish = (values) => {
-    console.log('values', values);
-    setFlag(values);
-    console.log('flag', flag);
-    // setDataDepartments([...values]);
+  const onFinish = useCallback((values) => {
     api.createDepartment(values)
-    .then(res => {
-      if(res.success === true) {
-        console.log('res', res.success);
-        setFlag(values);
-        // getDepartments();
-      }
-    })
-  };
+      .then(res => {
+        getDepartmentsTest();
+        console.log('dataDepartments', dataDepartments);
+      })
+
+  }, []);
 
   const columns = [
     {
       title: '#',
       dataIndex: 'id',
-      // key: `${uuidv4()}`,
+      // key: `'${uuidv4()}'`,
+      key: 'id'
     },
     {
       title: 'Name',
       dataIndex: 'nameDepartment',
-      // key: `${uuidv4()}`,
-      render: (nameDepartment) => <a>{nameDepartment}</a>,
+      key: `'${uuidv4()}'`,
+      // render: (nameDepartment) => <a href='#'>{nameDepartment}</a>,
     }
   ]
 
-  const data = [
-    {
-      key: '1',
-      namex: 'John Brown',
-      index: 32,
-    },
-    {
-      key: '2',
-      namex: 'Jim Green',
-      index: 30,
-    },
-    {
-      key: '3',
-      namex: 'Joe Black',
-      index: 23,
-    },
-  ]
-
   const getDepartments = async () => {
-    const datax = await api.getDepartmentsAll()
-    console.log('dataDepartments');
-    console.log('datax', datax);
-    setDataDepartments(datax);
-    console.log(dataDepartments);
+    const dataAll = await api.getDepartmentsAll();
+    setDataDepartments(dataAll);
+    console.log('dataDepartments', dataAll);
+  }
+
+  const getDepartmentsTest = () => {
+    api.getDepartmentsAll()
+      .then(res => {
+        setDataDepartments(res);
+      })
+      .catch((err) => console.log(err));
+    // console.log('dataDepartments', dataAll);
   }
 
   useEffect(() => {
-    const test = getDepartments();
-    // console.log('effect');
-    // setDataDepartments(test);
-    console.log(dataDepartments);
-  }, [flag])
+    getDepartments();
+
+  }, [onFinish])
 
   return (
     <>
@@ -119,8 +99,10 @@ const Departments = () => {
       <Layout style={{ padding: '0 24px 24px' }}>
         <Table columns={columns} dataSource={dataDepartments}/>
       </Layout>
-      <button onClick={getDepartments}>click</button>
-    </>
+      {
+        dataDepartments &&  <TableDirectories columns={columns} data={dataDepartments}/>
+      }
+     </>
   )
 }
 

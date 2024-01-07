@@ -12,8 +12,8 @@ class Api {
      .then(res => res.ok ? res : Promise.reject(res.status))
      .catch(console.log)
     }
-    
-  //создание нового пользователя  
+
+  //создание нового пользователя
   registerUser(userData) {
     return fetch(`${this._baseUrl}/users/`, {
       method: 'POST',
@@ -29,6 +29,8 @@ class Api {
       headers: headersWithContentType,
       body: JSON.stringify(departmentData),
     })
+    .then(res => res.ok ? res.json() : Promise.reject(res.status))
+    .catch(console.log)
   }
 
   //получение всех групп(отделов)
