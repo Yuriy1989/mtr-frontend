@@ -1,43 +1,27 @@
-import { Layout, Table } from 'antd';
+import { Form, Layout, Table } from 'antd';
 
-const TableDirectories = (columns, dataDepartments) => {
-
-  const columnss = [
-    {
-      title: '#',
-      dataIndex: 'id',
-      // key: `'${uuidv4()}'`,
-      key: 'id'
-    },
-    {
-      title: 'Name',
-      dataIndex: 'nameDepartment',
-      key: 'id',
-      // render: (nameDepartment) => <a href='#'>{nameDepartment}</a>,
-    }
-  ]
-
-  const dataSource = [
-    {
-      key: '1',
-      nameDepartment: 'Mike',
-    },
-    {
-      key: '2',
-      nameDepartment: 'John',
-    },
-  ];
-
-  console.log('data Table component', dataDepartments);
-  console.log('columns', columns);
-
+const TableDirectories = ({columns, data, cancel, EditableCell}) => {
+  const [form] = Form.useForm();
   return (
     <>
       <Layout style={{ padding: '0 24px 24px' }}>
-        {/* {
-          dataDepartments && <Table columns={columns} dataSource={dataDepartments}/>
-        } */}
-       </Layout>
+        <Form form={form} name='tableDepartment' component={false}>
+        <Table
+          components={{
+            body: {
+              cell: EditableCell,
+            },
+          }}
+          columns={columns}
+          dataSource={data}
+          bordered
+          rowClassName="editable-row"
+          pagination={{
+            onChange: cancel,
+          }}
+        />
+        </Form >
+      </Layout >
     </>
   )
 }

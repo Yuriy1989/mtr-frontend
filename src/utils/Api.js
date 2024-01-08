@@ -37,6 +37,7 @@ class Api {
   getDepartmentsAll() {
     return fetch(`${this._baseUrl}/departments`, {
       method: 'GET',
+      headers: headersWithContentType,
     })
     .then(res => res.ok ? res.json() : Promise.reject(res.status))
     .catch(console.log)

@@ -1,4 +1,4 @@
-import { Divider, Form, Input, Layout, Table } from 'antd';
+import { Divider, Form, Input, Layout, Table, InputNumber, Typography, Popconfirm } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/Api'
 import { useCallback, useEffect, useState } from 'react';
@@ -6,8 +6,25 @@ import { v4 as uuidv4 } from 'uuid';
 import TableDirectories from '../components/dataTable/DataTable';
 
 const Departments = () => {
+  const [formNameDepartment] = Form.useForm();
   const [form] = Form.useForm();
   const [dataDepartments, setDataDepartments] = useState([]);
+
+  const [data, setData] = useState(dataDepartments);
+  const [editingKey, setEditingKey] = useState('');
+  const isEditing = (record) => record.key === editingKey;
+
+  const edit = (record) => {
+    form.setFieldsValue({
+      name: '',
+      ...record,
+    });
+    setEditingKey(record.key);
+  };
+  const cancel = () => {
+    setEditingKey('');
+  };
+
 
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
@@ -17,51 +34,149 @@ const Departments = () => {
     api.createDepartment(values)
       .then(res => {
         getDepartmentsTest();
-        console.log('dataDepartments', dataDepartments);
       })
-
   }, []);
+
+  const save = async (key) => {
+    try {
+      const row = await form.validateFields();
+      const newData = [...data];
+      const index = newData.findIndex((item) => key === item.key);
+      if (index > -1) {
+        const item = newData[index];
+        newData.splice(index, 1, {
+          ...item,
+          ...row,
+        });
+        setData(newData);
+        setEditingKey('');
+      } else {
+        newData.push(row);
+        setData(newData);
+        setEditingKey('');
+      }
+    } catch (errInfo) {
+      console.log('Validate Failed:', errInfo);
+    }
+  };
 
   const columns = [
     {
       title: '#',
-      dataIndex: 'id',
-      // key: `'${uuidv4()}'`,
-      key: 'id'
+      dataIndex: 'number',
+      key: 'number',
     },
     {
-      title: 'Name',
-      dataIndex: 'nameDepartment',
-      key: `'${uuidv4()}'`,
-      // render: (nameDepartment) => <a href='#'>{nameDepartment}</a>,
-    }
-  ]
+      title: 'Название отдела',
+      dataIndex: 'name',
+      key: 'name',
+      editable: true,
+    },
+    {
+      title: 'операции',
+      dataIndex: 'operation',
+      render: (_, record) => {
+        const editable = isEditing(record);
+        return editable ? (
+          <span>
+            <Typography.Link
+              onClick={() => save(record.key)}
+              style={{
+                marginRight: 8,
+              }}
+            >
+              Сохранить
+            </Typography.Link>
+            <Popconfirm title="Точно отменить изменения?" onConfirm={cancel}>
+              <a>Отмена</a>
+            </Popconfirm>
+          </span>
+        ) : (
+          <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
+            Редактировать
+          </Typography.Link>
+        );
+      },
+    },
+  ];
 
-  const getDepartments = async () => {
-    const dataAll = await api.getDepartmentsAll();
-    setDataDepartments(dataAll);
-    console.log('dataDepartments', dataAll);
-  }
+
+  const EditableCell = ({
+    editing,
+    dataIndex,
+    title,
+    inputType,
+    record,
+    index,
+    children,
+    ...restProps
+  }) => {
+    const inputNode = inputType === 'number' ? <InputNumber /> : <Input />;
+    return (
+      <td {...restProps}>
+        {editing ? (
+          <Form.Item
+            name={dataIndex}
+            style={{
+              margin: 0,
+            }}
+            rules={[
+              {
+                required: true,
+                message: `Please Input ${title}!`,
+              },
+            ]}
+          >
+            {inputNode}
+          </Form.Item>
+        ) : (
+          children
+        )}
+      </td>
+    );
+  };
+
+  const mergedColumns = columns.map((col) => {
+    if (!col.editable) {
+      return col;
+    }
+    return {
+      ...col,
+      onCell: (record) => ({
+        record,
+        inputType: col.dataIndex === 'age' ? 'number' : 'text',
+        dataIndex: col.dataIndex,
+        title: col.title,
+        editing: isEditing(record),
+      }),
+    };
+  });
 
   const getDepartmentsTest = () => {
     api.getDepartmentsAll()
       .then(res => {
-        setDataDepartments(res);
+        const formattedDepartments = res.map((item, n) => {
+          return {
+            id: item.id,
+            name: item.nameDepartment,
+            number: n+1,
+            key: `${uuidv4()}`,
+          }
+        })
+        setDataDepartments(formattedDepartments);
       })
       .catch((err) => console.log(err));
-    // console.log('dataDepartments', dataAll);
   }
 
   useEffect(() => {
-    getDepartments();
-
-  }, [onFinish])
+    getDepartmentsTest();
+  }, [])
 
   return (
     <>
       <Divider orientation="left">Отделы</Divider>
       <Form
-        form={form}
+        form={formNameDepartment}
         name="createDepartment"
         labelCol={{
           span: 4,
@@ -93,15 +208,10 @@ const Departments = () => {
           offset: 4,
           span: 14,
         }}>
-           <SubmitButton form={form} />
+           <SubmitButton form={formNameDepartment} />
         </Form.Item>
       </Form>
-      <Layout style={{ padding: '0 24px 24px' }}>
-        <Table columns={columns} dataSource={dataDepartments}/>
-      </Layout>
-      {
-        dataDepartments &&  <TableDirectories columns={columns} data={dataDepartments}/>
-      }
+      <TableDirectories columns={mergedColumns} data={dataDepartments} editableCell={EditableCell} cancel={cancel} />
      </>
   )
 }
