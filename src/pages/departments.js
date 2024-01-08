@@ -9,6 +9,17 @@ const Departments = () => {
   const [formNameDepartment] = Form.useForm();
   const [form] = Form.useForm();
   const [dataDepartments, setDataDepartments] = useState([]);
+  const onFinishFailed = (errorInfo) => {
+    console.error('Failed', errorInfo);
+  }
+
+  const onFinish = useCallback((values) => {
+    api.createDepartment(values)
+      .then(res => {
+        getDepartmentsTest();
+      })
+  }, []);
+
 
   const [data, setData] = useState(dataDepartments);
   const [editingKey, setEditingKey] = useState('');
@@ -21,21 +32,10 @@ const Departments = () => {
     });
     setEditingKey(record.key);
   };
+
   const cancel = () => {
     setEditingKey('');
   };
-
-
-  const onFinishFailed = (errorInfo) => {
-    console.error('Failed', errorInfo);
-  }
-
-  const onFinish = useCallback((values) => {
-    api.createDepartment(values)
-      .then(res => {
-        getDepartmentsTest();
-      })
-  }, []);
 
   const save = async (key) => {
     try {
@@ -100,7 +100,6 @@ const Departments = () => {
     },
   ];
 
-
   const EditableCell = ({
     editing,
     dataIndex,
@@ -144,7 +143,7 @@ const Departments = () => {
       ...col,
       onCell: (record) => ({
         record,
-        inputType: col.dataIndex === 'age' ? 'number' : 'text',
+        inputType: 'text',
         dataIndex: col.dataIndex,
         title: col.title,
         editing: isEditing(record),
@@ -211,7 +210,13 @@ const Departments = () => {
            <SubmitButton form={formNameDepartment} />
         </Form.Item>
       </Form>
-      <TableDirectories columns={mergedColumns} data={dataDepartments} editableCell={EditableCell} cancel={cancel} />
+      <TableDirectories
+        dataSource={dataDepartments}
+        columns={mergedColumns}
+        editableCell={EditableCell}
+        cancel={cancel}
+        form={form}
+      />
      </>
   )
 }
