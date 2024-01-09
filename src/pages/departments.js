@@ -20,8 +20,7 @@ const Departments = () => {
       })
   }, []);
 
-
-  const [data, setData] = useState(dataDepartments);
+  // const [data, setData] = useState(dataDepartments);
   const [editingKey, setEditingKey] = useState('');
   const isEditing = (record) => record.key === editingKey;
 
@@ -40,7 +39,7 @@ const Departments = () => {
   const save = async (key) => {
     try {
       const row = await form.validateFields();
-      const newData = [...data];
+      const newData = [...dataDepartments];
       const index = newData.findIndex((item) => key === item.key);
       if (index > -1) {
         const item = newData[index];
@@ -48,11 +47,15 @@ const Departments = () => {
           ...item,
           ...row,
         });
-        setData(newData);
+        console.log('item', item);
+        console.log('row', row);
+        console.log('newData[index]', newData[index]);
+        setDataDepartments(newData);
         setEditingKey('');
+        api.patchDepartment(newData[index]);
       } else {
         newData.push(row);
-        setData(newData);
+        setDataDepartments(newData);
         setEditingKey('');
       }
     } catch (errInfo) {

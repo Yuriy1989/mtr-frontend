@@ -14,20 +14,20 @@ class Api {
     }
 
   //создание нового пользователя
-  registerUser(userData) {
+  registerUser(data) {
     return fetch(`${this._baseUrl}/users/`, {
       method: 'POST',
       headers: headersWithContentType,
-      body: JSON.stringify(userData),
+      body: JSON.stringify(data),
     })
   }
 
   //создание новой группы(отдела)
-  createDepartment(departmentData) {
+  createDepartment(data) {
     return fetch(`${this._baseUrl}/departments/`, {
       method: 'POST',
       headers: headersWithContentType,
-      body: JSON.stringify(departmentData),
+      body: JSON.stringify(data),
     })
     .then(res => res.ok ? res.json() : Promise.reject(res.status))
     .catch(console.log)
@@ -41,6 +41,15 @@ class Api {
     })
     .then(res => res.ok ? res.json() : Promise.reject(res.status))
     .catch(console.log)
+  }
+
+  //редактирование группы(отдела)
+  patchDepartment(data) {
+    return fetch(`${this._baseUrl}/departments`, {
+      method: 'PATCH',
+      headers: headersWithContentType,
+      body: JSON.stringify(data),
+    })
   }
 }
 
