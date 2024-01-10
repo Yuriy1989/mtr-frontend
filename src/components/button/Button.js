@@ -3,13 +3,9 @@ import { Form, Button } from 'antd';
 
 const SubmitButton = ({ form }) => {
     const [submittable, setSubmittable] = useState(false);
-  
-    // Watch all values
+
+    // сбор всех values
     const values = Form.useWatch([], form);
-    
-    const handleClick = (values) => {
-      // console.log(values);
-    }
 
     useEffect(() => {
       form
@@ -25,12 +21,12 @@ const SubmitButton = ({ form }) => {
           },
         );
     }, [values]);
-    
+
     return (
-      <Button type="primary" htmlType="submit" onClick={handleClick} disabled={!submittable}>
+      <Button type="primary" htmlType="submit" disabled={!submittable}>
         Добавить
       </Button>
     );
   };
-  
-export default SubmitButton;  
+
+export default SubmitButton;

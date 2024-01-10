@@ -1,18 +1,25 @@
-import { Divider, Form, Input, Layout, Table, InputNumber, Typography, Popconfirm } from 'antd';
+import { Divider, Form, Input, Typography, Popconfirm } from 'antd';
 import SubmitButton from '../components/button/Button';
+import EditableCell from '../components/editTableCell/EditTableCell';
 import { api } from '../utils/Api'
 import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import TableDirectories from '../components/dataTable/DataTable';
 
 const Departments = () => {
-  const [formNameDepartment] = Form.useForm();
-  const [form] = Form.useForm();
-  const [dataDepartments, setDataDepartments] = useState([]);
+  const [formNameDepartment] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового отдела
+  const [form] = Form.useForm(); //встроенный хук ANTD для формы при изменении отдела
+  const [dataDepartments, setDataDepartments] = useState([]); //отделы
+  const [editingKey, setEditingKey] = useState('');
+  const isEditing = (record) => record.key === editingKey;
+
+  // вывод ошибок в консоль в случае пустых input,
+  // но тут кнопка не активна пока не будет заполнены все input
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
   }
 
+  // запрос к бекенду для добавления нового отдела
   const onFinish = useCallback((values) => {
     api.createDepartment(values)
       .then(res => {
@@ -20,22 +27,21 @@ const Departments = () => {
       })
   }, []);
 
-  // const [data, setData] = useState(dataDepartments);
-  const [editingKey, setEditingKey] = useState('');
-  const isEditing = (record) => record.key === editingKey;
-
+  // передаем значение из таблицы в input для редактирования и сохраняем key выбранной строки
   const edit = (record) => {
     form.setFieldsValue({
-      name: '',
+      name: '111111111111',
       ...record,
     });
     setEditingKey(record.key);
   };
 
+  // отменяем редактирования и сбрасывает key выбранной строки
   const cancel = () => {
     setEditingKey('');
   };
 
+  // сохраняем новые данные в таблицу и делаем запрос на бекенд для внесения изменений в БД
   const save = async (key) => {
     try {
       const row = await form.validateFields();
@@ -47,9 +53,6 @@ const Departments = () => {
           ...item,
           ...row,
         });
-        console.log('item', item);
-        console.log('row', row);
-        console.log('newData[index]', newData[index]);
         setDataDepartments(newData);
         setEditingKey('');
         api.patchDepartment(newData[index]);
@@ -63,6 +66,7 @@ const Departments = () => {
     }
   };
 
+  //параметры самой таблицы, кол-во колонок, их названия и другое
   const columns = [
     {
       title: '#',
@@ -76,7 +80,7 @@ const Departments = () => {
       editable: true,
     },
     {
-      title: 'операции',
+      title: 'Операции',
       dataIndex: 'operation',
       render: (_, record) => {
         const editable = isEditing(record);
@@ -103,41 +107,7 @@ const Departments = () => {
     },
   ];
 
-  const EditableCell = ({
-    editing,
-    dataIndex,
-    title,
-    inputType,
-    record,
-    index,
-    children,
-    ...restProps
-  }) => {
-    const inputNode = inputType === 'number' ? <InputNumber /> : <Input />;
-    return (
-      <td {...restProps}>
-        {editing ? (
-          <Form.Item
-            name={dataIndex}
-            style={{
-              margin: 0,
-            }}
-            rules={[
-              {
-                required: true,
-                message: `Please Input ${title}!`,
-              },
-            ]}
-          >
-            {inputNode}
-          </Form.Item>
-        ) : (
-          children
-        )}
-      </td>
-    );
-  };
-
+  //параметры самой таблицы, с учетом редактирования
   const mergedColumns = columns.map((col) => {
     if (!col.editable) {
       return col;
@@ -154,6 +124,7 @@ const Departments = () => {
     };
   });
 
+  // запрос на бекенд для выгрузки всех отделов из БД
   const getDepartmentsTest = () => {
     api.getDepartmentsAll()
       .then(res => {
