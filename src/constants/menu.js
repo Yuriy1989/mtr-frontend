@@ -1,4 +1,4 @@
-import { 
+import {
     FileDoneOutlined,
     FileTextOutlined,
     LaptopOutlined,
@@ -33,11 +33,11 @@ export const menuLevel_2_Directories = [
     },
     {
         'name': 'Участки',
-        'url':'/users'
+        'url':'/filials'
     },
     {
         'name': 'Филиалы',
-        'url':'/users'
+        'url':'/filials'
     },
     {
         'name': 'Объекты',

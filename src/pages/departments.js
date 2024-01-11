@@ -1,7 +1,7 @@
 import { Divider, Form, Input, Typography, Popconfirm } from 'antd';
 import SubmitButton from '../components/button/Button';
 import EditableCell from '../components/editTableCell/EditTableCell';
-import { api } from '../utils/Api'
+import { api } from '../utils/ApiDirectories'
 import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import TableDirectories from '../components/dataTable/DataTable';
@@ -23,17 +23,28 @@ const Departments = () => {
   const onFinish = useCallback((values) => {
     api.createDepartment(values)
       .then(res => {
-        getDepartmentsTest();
+        getDepartments();
       })
   }, []);
 
   // передаем значение из таблицы в input для редактирования и сохраняем key выбранной строки
   const edit = (record) => {
     form.setFieldsValue({
-      name: '111111111111',
+      name: '',
       ...record,
     });
     setEditingKey(record.key);
+  };
+
+   // убираем удаленную строку и делаем запрос к бекенду для удаления выбранной строки
+  const handleDelete = (key) => {
+    const newData = dataDepartments.filter((item) => item.key !== key);
+    const deleteData = dataDepartments.filter((item) => item.key === key);
+    setDataDepartments(newData);
+    api.deleteDepartment(deleteData)
+      .then(res => {
+        getDepartments();
+      })
   };
 
   // отменяем редактирования и сбрасывает key выбранной строки
@@ -99,9 +110,14 @@ const Departments = () => {
             </Popconfirm>
           </span>
         ) : (
-          <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
-            Редактировать
-          </Typography.Link>
+          <>
+            <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
+              Редактировать
+            </Typography.Link> &nbsp;
+            <Popconfirm title="Точно удалить?" onConfirm={() => handleDelete(record.key)}>
+              <a>Удалить</a>
+            </Popconfirm>
+          </>
         );
       },
     },
@@ -125,7 +141,7 @@ const Departments = () => {
   });
 
   // запрос на бекенд для выгрузки всех отделов из БД
-  const getDepartmentsTest = () => {
+  const getDepartments = () => {
     api.getDepartmentsAll()
       .then(res => {
         const formattedDepartments = res.map((item, n) => {
@@ -142,7 +158,7 @@ const Departments = () => {
   }
 
   useEffect(() => {
-    getDepartmentsTest();
+    getDepartments();
   }, [])
 
   return (

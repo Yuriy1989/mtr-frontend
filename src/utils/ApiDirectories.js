@@ -51,6 +51,54 @@ class Api {
       body: JSON.stringify(data),
     })
   }
+
+   //удаление группы(отдела)
+  deleteDepartment(data) {
+    return fetch(`${this._baseUrl}/departments`, {
+      method: 'DELETE',
+      headers: headersWithContentType,
+      body: JSON.stringify(data),
+    })
+  }
+
+    //создание нового филиала
+    createFilial(data) {
+      return fetch(`${this._baseUrl}/filials/`, {
+        method: 'POST',
+        headers: headersWithContentType,
+        body: JSON.stringify(data),
+      })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+    }
+
+    //получение всех филиалов
+    getFilialsAll() {
+      return fetch(`${this._baseUrl}/filials`, {
+        method: 'GET',
+        headers: headersWithContentType,
+      })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+    }
+
+    //редактирование филиала
+    patchFilial(data) {
+      return fetch(`${this._baseUrl}/filials`, {
+        method: 'PATCH',
+        headers: headersWithContentType,
+        body: JSON.stringify(data),
+      })
+    }
+
+     //удаление филиала
+    deleteFilial(data) {
+      return fetch(`${this._baseUrl}/filials`, {
+        method: 'DELETE',
+        headers: headersWithContentType,
+        body: JSON.stringify(data),
+      })
+    }
 }
 
 export const api = new Api({

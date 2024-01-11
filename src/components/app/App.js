@@ -5,6 +5,7 @@ import MainMenu from '../../components/menu/Menu';
 import Main from '../../pages/main';
 import Users from '../../pages/users';
 import Departments from '../../pages/departments';
+import Filials from '../../pages/filials';
 
 const { Header, Footer, Sider, Content } = Layout;
 const year = new Date();
@@ -24,6 +25,7 @@ function App() {
                 <Route path='/' element={<Main />} />
                 <Route path='/users' element={<Users />} />
                 <Route path='/departments' element={<Departments />} />
+                <Route path='/filials' element={<Filials />} />
               </Routes>
             </Content>
           </Layout>

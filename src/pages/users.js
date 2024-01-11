@@ -1,7 +1,7 @@
 
 import { Divider, Form, Input } from 'antd';
 import SubmitButton from '../components/button/Button';
-import { api } from '../utils/Api';
+import { api } from '../utils/ApiDirectories';
 import { useEffect } from 'react';
 
 const Users = () => {
