@@ -25,7 +25,7 @@ export const menuLevel_2_Directories = [
     },
     {
         'name': 'Склады',
-        'url':'/users'
+        'url':'/storages'
     },
     {
         'name': 'Отделы',

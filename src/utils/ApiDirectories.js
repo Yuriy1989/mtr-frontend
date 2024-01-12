@@ -99,6 +99,45 @@ class Api {
         body: JSON.stringify(data),
       })
     }
+
+    //создание нового склада
+    createStorage(data) {
+      return fetch(`${this._baseUrl}/storages/`, {
+        method: 'POST',
+        headers: headersWithContentType,
+        body: JSON.stringify(data),
+      })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+    }
+
+    //получение всех складов
+    getStoragesAll() {
+      return fetch(`${this._baseUrl}/storages`, {
+        method: 'GET',
+        headers: headersWithContentType,
+      })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+    }
+
+    //редактирование склада
+    patchStorage(data) {
+      return fetch(`${this._baseUrl}/storages`, {
+        method: 'PATCH',
+        headers: headersWithContentType,
+        body: JSON.stringify(data),
+      })
+    }
+
+     //удаление склада
+    deleteStorage(data) {
+      return fetch(`${this._baseUrl}/storages`, {
+        method: 'DELETE',
+        headers: headersWithContentType,
+        body: JSON.stringify(data),
+      })
+    }
 }
 
 export const api = new Api({
