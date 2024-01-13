@@ -106,7 +106,9 @@ const Activities = () => {
               Отмена
             </Typography.Link>
             <Popconfirm title="Подтвердите изменение?" onConfirm={() => save(record.key)}>
-              <a href='http://#'>Сохранить</a>
+              <Typography.Link>
+                Сохранить
+              </Typography.Link>
             </Popconfirm>
           </span>
         ) : (
