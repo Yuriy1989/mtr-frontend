@@ -2,7 +2,6 @@
 import { Divider, Form, Input } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories';
-import { useEffect } from 'react';
 
 const Users = () => {
   const [form] = Form.useForm();
@@ -86,7 +85,7 @@ const Users = () => {
         <Form.Item
           label="Пароль"
           name="password"
-          rules={[{ required: true, message: 'Введита пароль' }]}
+          rules={[{ required: true, message: 'Введите пароль' }]}
         >
           <Input.Password placeholder='Password' />
         </Form.Item>

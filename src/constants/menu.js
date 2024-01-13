@@ -33,7 +33,7 @@ export const menuLevel_2_Directories = [
     },
     {
         'name': 'Участки',
-        'url':'/filials'
+        'url':'/regions'
     },
     {
         'name': 'Филиалы',
@@ -41,15 +41,15 @@ export const menuLevel_2_Directories = [
     },
     {
         'name': 'Объекты',
-        'url':'/users'
+        'url':'/activities'
     },
     {
         'name': 'Режимы доставки',
-        'url':'/users'
+        'url':'/deliveries'
     },
     {
         'name': 'Единицы изменения',
-        'url':'/users'
+        'url':'/dimensions'
     },
 ];
 

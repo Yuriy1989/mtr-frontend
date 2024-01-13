@@ -1,5 +1,5 @@
 import { Routes, Route } from 'react-router-dom';
-import { Layout, Space, Divider } from 'antd';
+import { Layout, Space } from 'antd';
 import styleApp from './App.module.css';
 import MainMenu from '../../components/menu/Menu';
 import Main from '../../pages/main';
@@ -7,6 +7,10 @@ import Users from '../../pages/users';
 import Departments from '../../pages/departments';
 import Filials from '../../pages/filials';
 import Storages from '../../pages/storages';
+import Regions from '../../pages/regions';
+import Dimensions from '../../pages/dimensions';
+import Deliveries from '../../pages/deliveries';
+import Activities from '../../pages/activities';
 
 const { Header, Footer, Sider, Content } = Layout;
 const year = new Date();
@@ -28,6 +32,10 @@ function App() {
                 <Route path='/departments' element={<Departments />} />
                 <Route path='/filials' element={<Filials />} />
                 <Route path='/storages' element={<Storages />} />
+                <Route path='/regions' element={<Regions />} />
+                <Route path='/deliveries' element={<Deliveries />} />
+                <Route path='/dimensions' element={<Dimensions />} />
+                <Route path='/activities' element={<Activities />} />
               </Routes>
             </Content>
           </Layout>

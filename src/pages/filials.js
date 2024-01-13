@@ -7,9 +7,9 @@ import { v4 as uuidv4 } from 'uuid';
 import TableDirectories from '../components/dataTable/DataTable';
 
 const Filials = () => {
- const [formNameFilial] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового отдела
-  const [form] = Form.useForm(); //встроенный хук ANTD для формы при изменении отдела
-  const [dataFilials, setDataFilials] = useState([]); //отделы
+  const [formNameFilial] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового филиала
+  const [form] = Form.useForm(); //встроенный хук ANTD для формы при изменении филиала
+  const [dataFilials, setDataFilials] = useState([]); //филиалы
   const [editingKey, setEditingKey] = useState('');
   const isEditing = (record) => record.key === editingKey;
 
@@ -19,7 +19,7 @@ const Filials = () => {
     console.error('Failed', errorInfo);
   }
 
-  // запрос к бекенду для добавления нового отдела
+  // запрос к бекенду для добавления нового филиала
   const onFinish = useCallback((values) => {
     api.createFilial(values)
       .then(res => {
@@ -98,15 +98,15 @@ const Filials = () => {
         return editable ? (
           <span>
             <Typography.Link
-              onClick={() => save(record.key)}
+              onClick={() => cancel()}
               style={{
                 marginRight: 8,
               }}
             >
-              Сохранить
+              Отмена
             </Typography.Link>
-            <Popconfirm title="Точно отменить изменения?" onConfirm={cancel}>
-              <a>Отмена</a>
+            <Popconfirm title="Подтвердите изменение?" onConfirm={() => save(record.key)}>
+              <a href='http://#'>Сохранить</a>
             </Popconfirm>
           </span>
         ) : (
@@ -114,8 +114,10 @@ const Filials = () => {
             <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
               Редактировать
             </Typography.Link> &nbsp;
-            <Popconfirm title="Точно удалить?" onConfirm={() => handleDelete(record.key)}>
-              <a>Удалить</a>
+            <Popconfirm title="Подтвердите удаление?" onConfirm={() => handleDelete(record.key)}>
+              <Typography.Link disabled={editingKey !== ''} >
+                Удалить
+              </Typography.Link>
             </Popconfirm>
           </>
         );

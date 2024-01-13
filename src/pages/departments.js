@@ -98,15 +98,15 @@ const Departments = () => {
         return editable ? (
           <span>
             <Typography.Link
-              onClick={() => save(record.key)}
+              onClick={() => cancel()}
               style={{
                 marginRight: 8,
               }}
             >
-              Сохранить
+              Отмена
             </Typography.Link>
-            <Popconfirm title="Точно отменить изменения?" onConfirm={cancel}>
-              <a>Отмена</a>
+            <Popconfirm title="Подтвердите изменение?" onConfirm={() => save(record.key)}>
+              <a href='http://#'>Сохранить</a>
             </Popconfirm>
           </span>
         ) : (
@@ -114,8 +114,10 @@ const Departments = () => {
             <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
               Редактировать
             </Typography.Link> &nbsp;
-            <Popconfirm title="Точно удалить?" onConfirm={() => handleDelete(record.key)}>
-              <a>Удалить</a>
+            <Popconfirm title="Подтвердите удаление?" onConfirm={() => handleDelete(record.key)}>
+              <Typography.Link disabled={editingKey !== ''} >
+                Удалить
+              </Typography.Link>
             </Popconfirm>
           </>
         );

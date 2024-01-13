@@ -20,9 +20,7 @@ const catalog = OBJECT_MENU.map((item, index) => {
   };
 });
 
-
 const MainMenu = () => {
-
   return (
     <Menu
       mode="inline"
