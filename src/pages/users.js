@@ -19,7 +19,7 @@ const Users = () => {
 
   const onFinish = (values) => {
     console.log('values', values);
-    apiUsers.registerUser(values)
+    apiUsers.createUser(values)
     .then(res => {
       if(res.success === true) {
         console.log(res);
@@ -30,7 +30,6 @@ const Users = () => {
   const getDepartmentsAll = () => {
     api.getDepartmentsAll()
       .then(res => {
-        console.log('res', res);
         setDepartments(res)
       })
   }
@@ -38,7 +37,6 @@ const Users = () => {
   const getRegionsAll = () => {
     api.getRegionsAll()
       .then(res => {
-        console.log('res', res);
         setRegions(res)
       })
   }
@@ -46,7 +44,6 @@ const Users = () => {
   const getStoragesAll = () => {
     api.getStoragesAll()
       .then(res => {
-        console.log('res', res);
         setStorages(res)
       })
   }
@@ -135,7 +132,7 @@ const Users = () => {
           >
             {
               departments.map((item, index) => (
-                <Option key={index} value={`${item?.nameDepartment}`}>{item?.nameDepartment}</Option>
+                <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
               ))
             }
           </Select>

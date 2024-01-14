@@ -4,7 +4,7 @@ const headersWithContentType = { "Content-Type": "application/json" };
 
 class ApiUser {
   constructor(options) {
-    this._baseUrl = options.url;
+    this._baseUrl = options.baseUrl;
   }
 
   //создание нового пользователя
