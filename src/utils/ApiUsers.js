@@ -10,6 +10,7 @@ class ApiUser {
   //создание нового пользователя
   createUser(data) {
     console.log('api data', data)
+    data.departmentId = +data.departmentId;
     return fetch(`${this._baseUrl}/users`, {
       method: 'POST',
       headers: headersWithContentType,

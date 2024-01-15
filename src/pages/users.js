@@ -118,7 +118,7 @@ const Users = () => {
         </Form.Item>
 
         <Form.Item
-          name="departments"
+          name="departmentId"
           label="Отдел(группа)"
           rules={[
             {
@@ -138,7 +138,7 @@ const Users = () => {
           </Select>
         </Form.Item>
 
-        <Form.Item
+        {/* <Form.Item
           name="storages"
           label="Склад"
         >
@@ -168,7 +168,7 @@ const Users = () => {
               ))
             }
           </Select>
-        </Form.Item>
+        </Form.Item> */}
 
         <Form.Item
           label="Логин"
