@@ -29,6 +29,14 @@ class ApiUser {
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
   }
+
+  deleteUsers(data) {
+    return fetch (`${this._baseUrl}/users`, {
+      method: 'DELETE',
+      headers: headersWithContentType,
+      body: JSON.stringify(data),
+    })
+  }
 }
 
 export const apiUsers = new ApiUser({

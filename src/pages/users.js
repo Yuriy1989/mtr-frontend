@@ -1,6 +1,7 @@
 
 import { Divider, Form, Input, Select, Typography, Popconfirm } from 'antd';
 import SubmitButton from '../components/button/Button';
+import EditableCell from '../components/editTableCell/EditTableCell';
 import { api } from '../utils/ApiDirectories';
 import { apiUsers } from '../utils/ApiUsers';
 import { useEffect, useState } from 'react';
@@ -102,12 +103,12 @@ const Users = () => {
     console.error('Failed', errorInfo);
   }
 
+  // запрос к бекенду для добавления нового user
   const onFinish = (values) => {
-    console.log('values', values);
     apiUsers.createUser(values)
       .then(res => {
         if (res.success === true) {
-          console.log(res);
+          getUsers();
         }
       })
   };
@@ -156,7 +157,7 @@ const Users = () => {
     const newData = users.filter((item) => item.key !== key);
     const deleteData = users.filter((item) => item.key === key);
     setUsers(newData);
-    api.deleteDepartment(deleteData)
+    api.deleteUsers(deleteData)
       .then(res => {
         getUsers();
       })
@@ -190,18 +191,20 @@ const Users = () => {
           return {
             id: item.id,
             key: `${uuidv4()}`,
+            number: n+1,
             surname: item.surname,
             firstName: item.firstName,
             lastName: item.lastName,
             email: item.email,
             position: item.position,
-            department: item.department,
+            department: item.department.nameDepartment,
           }
         })
         setUsers(formattedUsers);
         console.log('res', res)
         console.log('formattedUsers', formattedUsers)
       })
+      .catch((err) => console.log(err));
   }
 
   useEffect(() => {
@@ -295,7 +298,7 @@ const Users = () => {
           </Select>
         </Form.Item>
 
-        {/* <Form.Item
+        <Form.Item
           name="storages"
           label="Склад"
         >
@@ -325,7 +328,7 @@ const Users = () => {
               ))
             }
           </Select>
-        </Form.Item> */}
+        </Form.Item>
 
         <Form.Item
           label="Логин"
@@ -353,9 +356,9 @@ const Users = () => {
       <TableDirectories
         dataSource={users}
         columns={columns}
-      // editableCell={EditableCell}
-      // cancel={cancel}
-      // form={form}
+        editableCell={EditableCell}
+        cancel={cancel}
+        form={form}
       />
     </>
   )
