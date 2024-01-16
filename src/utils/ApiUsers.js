@@ -10,21 +10,23 @@ class ApiUser {
   //создание нового пользователя
   createUser(data) {
     console.log('api data', data)
-    data.departmentId = +data.departmentId;
+    data.department = +data.department;
     return fetch(`${this._baseUrl}/users`, {
       method: 'POST',
       headers: headersWithContentType,
       body: JSON.stringify(data),
     })
-      .then(res => res.ok ? res : Promise.reject(res.status))
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
   }
 
-  setUser() {
-    return fetch(`${this._baseUrl}`, {
+  //получение всех пользователей
+  getUsers() {
+    return fetch(`${this._baseUrl}/users`, {
       method: 'GET',
+      headers: headersWithContentType,
     })
-      .then(res => res.ok ? res : Promise.reject(res.status))
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
   }
 }

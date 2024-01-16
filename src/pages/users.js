@@ -1,9 +1,11 @@
 
-import { Divider, Form, Input, Select } from 'antd';
+import { Divider, Form, Input, Select, Typography, Popconfirm } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories';
 import { apiUsers } from '../utils/ApiUsers';
 import { useEffect, useState } from 'react';
+import TableDirectories from '../components/dataTable/DataTable';
+import { v4 as uuidv4 } from 'uuid';
 
 const { Option } = Select;
 
@@ -12,6 +14,89 @@ const Users = () => {
   const [departments, setDepartments] = useState([]); //филиалы
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
+  const [users, setUsers] = useState([]); //пользователи
+  const [editingKey, setEditingKey] = useState('');
+  const isEditing = (record) => record.key === editingKey;
+
+  //параметры самой таблицы, кол-во колонок, их названия и другое
+  const columns = [
+    {
+      title: '#',
+      dataIndex: 'number',
+      key: 'number',
+    },
+    {
+      title: 'Фамилия',
+      dataIndex: 'surname',
+      key: 'surname',
+      editable: true,
+    },
+    {
+      title: 'Имя',
+      dataIndex: 'firstName',
+      key: 'firstName',
+      editable: true,
+    },
+    {
+      title: 'Отчество',
+      dataIndex: 'lastName',
+      key: 'lastName',
+      editable: true,
+    },
+    {
+      title: 'E-mail',
+      dataIndex: 'email',
+      key: 'email',
+      editable: true,
+    },
+    {
+      title: 'Должность',
+      dataIndex: 'position',
+      key: 'position',
+      editable: true,
+    },
+    {
+      title: 'Отдел(группа)',
+      dataIndex: 'department',
+      key: 'department',
+      editable: true,
+    },
+    {
+      title: 'Операции',
+      dataIndex: 'operation',
+      render: (_, record) => {
+        const editable = isEditing(record);
+        return editable ? (
+          <span>
+            <Typography.Link
+              onClick={() => cancel()}
+              style={{
+                marginRight: 8,
+              }}
+            >
+              Отмена
+            </Typography.Link>
+            <Popconfirm title="Подтвердите изменение?" onConfirm={() => save(record.key)}>
+              <Typography.Link>
+                Сохранить
+              </Typography.Link>
+            </Popconfirm>
+          </span>
+        ) : (
+          <>
+            <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
+              Редактировать
+            </Typography.Link> &nbsp;
+            <Popconfirm title="Подтвердите удаление?" onConfirm={() => handleDelete(record.key)}>
+              <Typography.Link disabled={editingKey !== ''} >
+                Удалить
+              </Typography.Link>
+            </Popconfirm>
+          </>
+        );
+      },
+    },
+  ];
 
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
@@ -20,11 +105,61 @@ const Users = () => {
   const onFinish = (values) => {
     console.log('values', values);
     apiUsers.createUser(values)
-    .then(res => {
-      if(res.success === true) {
-        console.log(res);
+      .then(res => {
+        if (res.success === true) {
+          console.log(res);
+        }
+      })
+  };
+
+  // передаем значение из таблицы в input для редактирования и сохраняем key выбранной строки
+  const edit = (record) => {
+    form.setFieldsValue({
+      name: '',
+      ...record,
+    });
+    setEditingKey(record.key);
+  };
+
+  // сохраняем новые данные в таблицу и делаем запрос на бекенд для внесения изменений в БД
+  const save = async (key) => {
+    try {
+      const row = await form.validateFields();
+      const newData = [...users];
+      const index = newData.findIndex((item) => key === item.key);
+      if (index > -1) {
+        const item = newData[index];
+        newData.splice(index, 1, {
+          ...item,
+          ...row,
+        });
+        setUsers(newData);
+        setEditingKey('');
+        api.patchDepartment(newData[index]);
+      } else {
+        newData.push(row);
+        setUsers(newData);
+        setEditingKey('');
       }
-    })
+    } catch (errInfo) {
+      console.log('Validate Failed:', errInfo);
+    }
+  };
+
+  // отменяем редактирования и сбрасывает key выбранной строки
+  const cancel = () => {
+    setEditingKey('');
+  };
+
+  // убираем удаленную строку и делаем запрос к бекенду для удаления выбранной строки
+  const handleDelete = (key) => {
+    const newData = users.filter((item) => item.key !== key);
+    const deleteData = users.filter((item) => item.key === key);
+    setUsers(newData);
+    api.deleteDepartment(deleteData)
+      .then(res => {
+        getUsers();
+      })
   };
 
   const getDepartmentsAll = () => {
@@ -48,10 +183,32 @@ const Users = () => {
       })
   }
 
+  const getUsers = () => {
+    apiUsers.getUsers()
+      .then(res => {
+        const formattedUsers = res.map((item, n) => {
+          return {
+            id: item.id,
+            key: `${uuidv4()}`,
+            surname: item.surname,
+            firstName: item.firstName,
+            lastName: item.lastName,
+            email: item.email,
+            position: item.position,
+            department: item.department,
+          }
+        })
+        setUsers(formattedUsers);
+        console.log('res', res)
+        console.log('formattedUsers', formattedUsers)
+      })
+  }
+
   useEffect(() => {
     getDepartmentsAll();
     getRegionsAll();
     getStoragesAll();
+    getUsers();
   }, [])
 
   return (
@@ -90,7 +247,7 @@ const Users = () => {
           name="firstName"
           rules={[{ required: true, message: 'Введите имя пользователя' }]}
         >
-          <Input placeholder='Имя'/>
+          <Input placeholder='Имя' />
         </Form.Item>
 
         <Form.Item
@@ -118,7 +275,7 @@ const Users = () => {
         </Form.Item>
 
         <Form.Item
-          name="departmentId"
+          name="department"
           label="Отдел(группа)"
           rules={[
             {
@@ -193,6 +350,13 @@ const Users = () => {
           <SubmitButton form={form} />
         </Form.Item>
       </Form>
+      <TableDirectories
+        dataSource={users}
+        columns={columns}
+      // editableCell={EditableCell}
+      // cancel={cancel}
+      // form={form}
+      />
     </>
   )
 }
