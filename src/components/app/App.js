@@ -11,6 +11,7 @@ import Regions from '../../pages/regions';
 import Dimensions from '../../pages/dimensions';
 import Deliveries from '../../pages/deliveries';
 import Activities from '../../pages/activities';
+import Login from '../../pages/login';
 
 const { Header, Footer, Sider, Content } = Layout;
 const year = new Date();
@@ -21,11 +22,12 @@ function App() {
       <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}>
         <Layout className={styleApp.bodyMain}>
           <Header className={styleApp.header}>Информационная система по контролю материально-технических ресурсов</Header>
-          <Layout className={styleApp.main}>
-            <Sider className={styleApp.siderStyle}>
-              <MainMenu />
-            </Sider>
-            <Content className={styleApp.contentStyle}>
+
+            <Layout className={styleApp.main}>
+              <Sider className={styleApp.siderStyle}>
+                <MainMenu />
+              </Sider>
+              <Content className={styleApp.contentStyle}>
               <Routes>
                 <Route path='/' element={<Main />} />
                 <Route path='/users' element={<Users />} />
@@ -36,9 +38,12 @@ function App() {
                 <Route path='/deliveries' element={<Deliveries />} />
                 <Route path='/dimensions' element={<Dimensions />} />
                 <Route path='/activities' element={<Activities />} />
-              </Routes>
-            </Content>
-          </Layout>
+                </Routes>
+              </Content>
+            </Layout>
+            <Routes>
+                <Route path='/login' element={<Login />} />
+            </Routes>
           <Footer className={styleApp.footer}>© {year.getFullYear()}</Footer>
         </Layout>
       </Space>

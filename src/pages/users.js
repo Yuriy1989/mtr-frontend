@@ -11,6 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 const { Option } = Select;
 
 const Users = () => {
+  const [formInput] = Form.useForm();
   const [form] = Form.useForm();
   const [departments, setDepartments] = useState([]); //филиалы
   const [regions, setRegions] = useState([]); //регионы
@@ -105,6 +106,7 @@ const Users = () => {
 
   // запрос к бекенду для добавления нового user
   const onFinish = (values) => {
+    console.log('values', values);
     apiUsers.createUser(values)
       .then(res => {
         if (res.success === true) {
@@ -197,7 +199,7 @@ const Users = () => {
             lastName: item.lastName,
             email: item.email,
             position: item.position,
-            department: item.department.nameDepartment,
+            department: item?.department?.nameDepartment,
           }
         })
         setUsers(formattedUsers);
@@ -218,7 +220,7 @@ const Users = () => {
     <>
       <Divider orientation="left">Пользователи</Divider>
       <Form
-        form={form}
+        form={formInput}
         name="createUser"
         labelCol={{
           span: 6,
@@ -350,7 +352,7 @@ const Users = () => {
           offset: 6,
           span: 14,
         }}>
-          <SubmitButton form={form} />
+          <SubmitButton form={formInput} />
         </Form.Item>
       </Form>
       <TableDirectories
