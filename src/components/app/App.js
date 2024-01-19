@@ -12,6 +12,7 @@ import Dimensions from '../../pages/dimensions';
 import Deliveries from '../../pages/deliveries';
 import Activities from '../../pages/activities';
 import Login from '../../pages/login';
+import Order from '../../pages/order';
 
 const { Header, Footer, Sider, Content } = Layout;
 const year = new Date();
@@ -38,12 +39,11 @@ function App() {
                 <Route path='/deliveries' element={<Deliveries />} />
                 <Route path='/dimensions' element={<Dimensions />} />
                 <Route path='/activities' element={<Activities />} />
+                <Route path='/order' element={<Order />} />
+                <Route path='/login' element={<Login />} />
                 </Routes>
               </Content>
             </Layout>
-            <Routes>
-                <Route path='/login' element={<Login />} />
-            </Routes>
           <Footer className={styleApp.footer}>© {year.getFullYear()}</Footer>
         </Layout>
       </Space>

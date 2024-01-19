@@ -9,6 +9,7 @@ class Api {
 
   //создание новой группы(отдела)
   createDepartment(data) {
+    console.log('data', data);
     return fetch(`${this._baseUrl}/departments`, {
       method: 'POST',
       headers: headersWithContentType,

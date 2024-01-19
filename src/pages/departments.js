@@ -85,9 +85,15 @@ const Departments = () => {
       key: 'number',
     },
     {
-      title: 'Название отдела',
+      title: 'Отдел(группа)',
       dataIndex: 'name',
       key: 'name',
+      editable: true,
+    },
+    {
+      title: 'Номер отдела(группы)',
+      dataIndex: 'numberDepartment',
+      key: 'numberDepartment',
       editable: true,
     },
     {
@@ -152,6 +158,7 @@ const Departments = () => {
           return {
             id: item.id,
             name: item.nameDepartment,
+            numberDepartment: item.numberDepartment,
             number: n+1,
             key: `${uuidv4()}`,
           }
@@ -172,7 +179,7 @@ const Departments = () => {
         form={formNameDepartment}
         name="createDepartment"
         labelCol={{
-          span: 4,
+          span: 8,
         }}
         wrapperCol={{
           span: 14,
@@ -190,15 +197,21 @@ const Departments = () => {
       >
 
         <Form.Item
-          label="Отдел"
+          label="Отдел(группа)"
           name='nameDepartment'
-          rules={[{ required: true, message: 'Введите название отдела' }]}
+          rules={[{ required: true, message: 'Введите название отдела(группы)' }]}
         >
-          <Input placeholder='Название отдела'></Input>
+          <Input placeholder='Название отдела(группы)'></Input>
         </Form.Item>
-
+        <Form.Item
+          label="Номер отдела(группы)"
+          name='numberDepartment'
+          rules={[{ required: true, message: 'Введите номер отдела(группы)' }]}
+        >
+          <Input placeholder='Название номер отдела(группы)'></Input>
+        </Form.Item>
         <Form.Item wrapperCol={{
-          offset: 4,
+          offset: 8,
           span: 14,
         }}>
            <SubmitButton form={formNameDepartment} />

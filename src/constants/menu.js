@@ -7,7 +7,7 @@ import {
 export const menuLevel_2_Orders = [
     {
         'name': 'Создать',
-        'url':'/users'
+        'url':'/order'
     },
     {
         'name': 'Просмотр',
