@@ -9,7 +9,6 @@ class Api {
 
   //создание новой группы(отдела)
   createDepartment(data) {
-    console.log('data', data);
     return fetch(`${this._baseUrl}/departments`, {
       method: 'POST',
       headers: headersWithContentType,
@@ -31,19 +30,30 @@ class Api {
 
   //редактирование группы(отдела)
   patchDepartment(data) {
+    console.log('data front', data);
+    const dataPatch = {
+      id: data.id,
+      nameDepartment: data.name,
+      numberDepartment: data.numberDepartment,
+    }
     return fetch(`${this._baseUrl}/departments`, {
       method: 'PATCH',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataPatch),
     })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
   }
 
   //удаление группы(отдела)
   deleteDepartment(data) {
+    const id = {
+      id: data[0].id
+    };
     return fetch(`${this._baseUrl}/departments`, {
       method: 'DELETE',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(id),
     })
   }
 
