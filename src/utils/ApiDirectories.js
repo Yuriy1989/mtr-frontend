@@ -30,7 +30,6 @@ class Api {
 
   //редактирование группы(отдела)
   patchDepartment(data) {
-    console.log('data front', data);
     const dataPatch = {
       id: data.id,
       nameDepartment: data.name,

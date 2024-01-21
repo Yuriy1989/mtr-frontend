@@ -102,11 +102,10 @@ const Users = () => {
 
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
-  }
+  };
 
   // запрос к бекенду для добавления нового user
   const onFinish = (values) => {
-    console.log('values', values);
     apiUsers.createUser(values)
       .then(res => {
         if (res.success === true) {

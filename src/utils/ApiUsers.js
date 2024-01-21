@@ -9,8 +9,8 @@ class ApiUser {
 
   //создание нового пользователя
   createUser(data) {
-    console.log('api data', data)
     data.department = +data.department;
+    console.log('api data', data)
     return fetch(`${this._baseUrl}/users`, {
       method: 'POST',
       headers: headersWithContentType,
