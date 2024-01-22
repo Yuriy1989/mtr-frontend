@@ -1,13 +1,16 @@
-import { Divider, Form, Input } from 'antd';
+import { Divider, Form, Input, Select } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
 import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
+const { Option } = Select;
 
 const Order = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
   const [dataActivities, setDataActivities] = useState([]); //объекты
+  const [regions, setRegions] = useState([]); //регионы
+  const [storages, setStorages] = useState([]); //склады
 
   // вывод ошибок в консоль в случае пустых input,
   // но тут кнопка не активна пока не будет заполнены все input
@@ -40,8 +43,24 @@ const Order = () => {
       .catch((err) => console.log(err));
   }
 
+  const getRegionsAll = () => {
+    api.getRegionsAll()
+      .then(res => {
+        setRegions(res)
+      })
+  }
+
+  const getStoragesAll = () => {
+    api.getStoragesAll()
+      .then(res => {
+        setStorages(res)
+      })
+  }
+
   useEffect(() => {
     getActivities();
+    getRegionsAll();
+    getStoragesAll();
   }, [])
 
   return (
@@ -51,7 +70,7 @@ const Order = () => {
         form={form}
         name="createOrder"
         labelCol={{
-          span: 40,
+          span: 8,
         }}
         wrapperCol={{
           span: 14,
@@ -73,17 +92,58 @@ const Order = () => {
           name='order'
           rules={[{ required: true, message: 'Введите номер распоряжения' }]}
         >
-          <Input placeholder='Объекты'></Input>
+          <Input placeholder='№ распоряжения'></Input>
+        </Form.Item>
+
+        <Form.Item
+          label="От"
+          name='createDate'
+          rules={[{ required: true, message: '' }]}
+        >
+          <Input></Input>
+        </Form.Item>
+
+        <Form.Item
+          name="regions"
+          label="Прошу отгрузить в адрес"
+        >
+          <Select
+            placeholder="Выберите участок для отгрузки"
+            allowClear
+          >
+            {
+              regions.map((item, index) => (
+                <Option key={index} value={`${item?.nameRegion}`}>{item?.nameRegion}</Option>
+              ))
+            }
+          </Select>
+        </Form.Item>
+
+        <Form.Item
+          name="storage"
+          label="Со склада"
+        >
+          <Select
+            placeholder="Выберите с какого склад"
+            allowClear
+          >
+            {
+              storages.map((item, index) => (
+                <Option key={index} value={`${item?.nameStorage}`}>{item?.nameStorage}</Option>
+              ))
+            }
+          </Select>
         </Form.Item>
 
         <Form.Item wrapperCol={{
-          offset: 4,
+          offset: 8,
           span: 14,
         }}>
-           <SubmitButton form={form} />
+          <SubmitButton form={form} />
         </Form.Item>
+
       </Form>
-     </>
+    </>
   )
 }
 

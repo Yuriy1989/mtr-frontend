@@ -203,6 +203,7 @@ const Departments = () => {
         >
           <Input placeholder='Название отдела(группы)'></Input>
         </Form.Item>
+        
         <Form.Item
           label="Номер отдела(группы)"
           name='numberDepartment'
@@ -210,12 +211,14 @@ const Departments = () => {
         >
           <Input placeholder='Название номер отдела(группы)'></Input>
         </Form.Item>
+
         <Form.Item wrapperCol={{
           offset: 8,
           span: 14,
         }}>
            <SubmitButton form={formNameDepartment} />
         </Form.Item>
+
       </Form>
       <TableDirectories
         dataSource={dataDepartments}

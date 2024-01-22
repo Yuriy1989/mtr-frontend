@@ -11,7 +11,7 @@ export const menuLevel_2_Orders = [
     },
     {
         'name': 'Просмотр',
-        'url':'/users'
+        'url':'/createOrder'
     },
     {
         'name': 'Печать',

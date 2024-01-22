@@ -13,6 +13,7 @@ import Deliveries from '../../pages/deliveries';
 import Activities from '../../pages/activities';
 import Login from '../../pages/login';
 import Order from '../../pages/order';
+import CreateOrder from '../../pages/createOrder';
 
 const { Header, Footer, Sider, Content } = Layout;
 const year = new Date();
@@ -40,6 +41,7 @@ function App() {
                 <Route path='/dimensions' element={<Dimensions />} />
                 <Route path='/activities' element={<Activities />} />
                 <Route path='/order' element={<Order />} />
+                <Route path='/createOrder' element={<CreateOrder />} />
                 <Route path='/login' element={<Login />} />
                 </Routes>
               </Content>
