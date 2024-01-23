@@ -11,7 +11,7 @@ const CreateOrder = () => {
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
-  const [selectionType, setSelectionType] = useState('checkbox');
+  const [test, setTest] = useState([]); //test
 
   const columns = [
     {
@@ -61,74 +61,32 @@ const CreateOrder = () => {
       dataIndex: 'note',
     },
   ];
-  const data = [
-    {
-      key: '1',
-      number: 'John Brown',
-      codeMTR: 32,
-      numberPartMTR: 'New York No.',
-      nameMTR: 'New York No. 1 Lake Park',
-      nameActivity: 'nameActivity',
-      numberActivity: 'numberActivity',
-      nameDimension: 'nameDimension',
-      amountMTR: 'amountMTR',
-      nameFilial: 'nameFilial',
-      nameDelivery: 'nameDelivery',
-      note: 'note',
-    },
-    {
-      key: '2',
-      number: 'John Brown',
-      codeMTR: 32,
-      numberPartMTR: 'New York No.',
-      nameMTR: 'New York No. 1 Lake Park',
-      nameActivity: 'nameActivity',
-      numberActivity: 'numberActivity',
-      nameDimension: 'nameDimension',
-      amountMTR: 'amountMTR',
-      nameFilial: 'nameFilial',
-      nameDelivery: 'nameDelivery',
-      note: 'note',
-    },
-    {
-      key: '3',
-      number: 'John Brown',
-      codeMTR: 32,
-      numberPartMTR: 'New York No.',
-      nameMTR: 'New York No. 1 Lake Park',
-      nameActivity: 'nameActivity',
-      numberActivity: 'numberActivity',
-      nameDimension: 'nameDimension',
-      amountMTR: 'amountMTR',
-      nameFilial: 'nameFilial',
-      nameDelivery: 'nameDelivery',
-      note: 'note',
-    },
-    {
-      key: '4',
-      number: 'John Brown',
-      codeMTR: 32,
-      numberPartMTR: 'New York No.',
-      nameMTR: 'New York No. 1 Lake Park',
-      nameActivity: 'nameActivity',
-      numberActivity: 'numberActivity',
-      nameDimension: 'nameDimension',
-      amountMTR: 'amountMTR',
-      nameFilial: 'nameFilial',
-      nameDelivery: 'nameDelivery',
-      note: 'note',
-    },
-  ];
+
+  const createTable = () => {
+    const table = [];
+    for(let i=0; i <= 10; i++) {
+      table.push({
+        key: `${i}`,
+        number: 'John Brown',
+        codeMTR: 32,
+        numberPartMTR: 'New York No.',
+        nameMTR: 'New York No. 1 Lake Park',
+        nameActivity: 'nameActivity',
+        numberActivity: 'numberActivity',
+        nameDimension: 'nameDimension',
+        amountMTR: 'amountMTR',
+        nameFilial: 'nameFilial',
+        nameDelivery: 'nameDelivery',
+        note: 'note',
+      });
+    }
+   setTest(table)
+  }
 
   const rowSelection = {
     onChange: (selectedRowKeys, selectedRows) => {
       console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows);
-    },
-    getCheckboxProps: (record) => ({
-      disabled: record.name === 'Disabled User',
-      // Column configuration not to be checked
-      name: record.name,
-    }),
+    }
   };
 
   // вывод ошибок в консоль в случае пустых input,
@@ -180,6 +138,7 @@ const CreateOrder = () => {
     getActivities();
     getRegionsAll();
     getStoragesAll();
+    createTable();
   }, [])
 
   return (
@@ -194,8 +153,9 @@ const CreateOrder = () => {
         wrapperCol={{
           span: 14,
         }}
-
-       
+        // style={{
+        //   maxWidth: 600,
+        // }}
         initialValues={{
           remember: true,
         }}
@@ -251,26 +211,22 @@ const CreateOrder = () => {
             }
           </Select>
         </Form.Item>
-
-        <Table
-          rowSelection={{
-            type: selectionType,
-            ...rowSelection,
-          }}
-          columns={columns}
-          dataSource={data}
-        />
-
-
-
         <Form.Item wrapperCol={{
           offset: 8,
           span: 14,
         }}>
           <SubmitButton form={form} />
         </Form.Item>
-
       </Form>
+
+      <Table
+          rowSelection={rowSelection}
+          columns={columns}
+          dataSource={test}
+          scroll={{
+            x: '80%',
+          }}
+        />
     </>
   )
 }

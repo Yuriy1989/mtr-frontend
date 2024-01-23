@@ -227,7 +227,6 @@ const Users = () => {
         wrapperCol={{
           span: 14,
         }}
-
         style={{
           maxWidth: 600,
         }}
