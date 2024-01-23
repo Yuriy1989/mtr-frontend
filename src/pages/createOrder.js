@@ -1,4 +1,4 @@
-import { Divider, Form, Input, Select } from 'antd';
+import { Divider, Form, Input, Select, Table } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
 import { useCallback, useEffect, useState } from 'react';
@@ -11,6 +11,125 @@ const CreateOrder = () => {
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
+  const [selectionType, setSelectionType] = useState('checkbox');
+
+  const columns = [
+    {
+      title: '№ п/п',
+      dataIndex: 'number',
+      render: (text) => <a>{text}</a>,
+    },
+    {
+      title: 'Код МТР',
+      dataIndex: 'codeMTR',
+      render: (text) => <a>{text}</a>,
+    },
+    {
+      title: 'Номер партии',
+      dataIndex: 'numberPartMTR',
+    },
+    {
+      title: 'Наименование МТР',
+      dataIndex: 'nameMTR',
+    },
+    {
+      title: 'Объект',
+      dataIndex: 'nameActivity',
+    },
+    {
+      title: 'Инвентарный номер объекта',
+      dataIndex: 'numberActivity',
+    },
+    {
+      title: 'Единицы измерения',
+      dataIndex: 'nameDimension',
+    },
+    {
+      title: 'Количество',
+      dataIndex: 'amountMTR',
+    },
+    {
+      title: 'Филиал',
+      dataIndex: 'nameFilial',
+    },
+    {
+      title: 'Режим Доставки МТР, условия транспортировки',
+      dataIndex: 'nameDelivery',
+    },
+    {
+      title: 'Примечание',
+      dataIndex: 'note',
+    },
+  ];
+  const data = [
+    {
+      key: '1',
+      number: 'John Brown',
+      codeMTR: 32,
+      numberPartMTR: 'New York No.',
+      nameMTR: 'New York No. 1 Lake Park',
+      nameActivity: 'nameActivity',
+      numberActivity: 'numberActivity',
+      nameDimension: 'nameDimension',
+      amountMTR: 'amountMTR',
+      nameFilial: 'nameFilial',
+      nameDelivery: 'nameDelivery',
+      note: 'note',
+    },
+    {
+      key: '2',
+      number: 'John Brown',
+      codeMTR: 32,
+      numberPartMTR: 'New York No.',
+      nameMTR: 'New York No. 1 Lake Park',
+      nameActivity: 'nameActivity',
+      numberActivity: 'numberActivity',
+      nameDimension: 'nameDimension',
+      amountMTR: 'amountMTR',
+      nameFilial: 'nameFilial',
+      nameDelivery: 'nameDelivery',
+      note: 'note',
+    },
+    {
+      key: '3',
+      number: 'John Brown',
+      codeMTR: 32,
+      numberPartMTR: 'New York No.',
+      nameMTR: 'New York No. 1 Lake Park',
+      nameActivity: 'nameActivity',
+      numberActivity: 'numberActivity',
+      nameDimension: 'nameDimension',
+      amountMTR: 'amountMTR',
+      nameFilial: 'nameFilial',
+      nameDelivery: 'nameDelivery',
+      note: 'note',
+    },
+    {
+      key: '4',
+      number: 'John Brown',
+      codeMTR: 32,
+      numberPartMTR: 'New York No.',
+      nameMTR: 'New York No. 1 Lake Park',
+      nameActivity: 'nameActivity',
+      numberActivity: 'numberActivity',
+      nameDimension: 'nameDimension',
+      amountMTR: 'amountMTR',
+      nameFilial: 'nameFilial',
+      nameDelivery: 'nameDelivery',
+      note: 'note',
+    },
+  ];
+
+  const rowSelection = {
+    onChange: (selectedRowKeys, selectedRows) => {
+      console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows);
+    },
+    getCheckboxProps: (record) => ({
+      disabled: record.name === 'Disabled User',
+      // Column configuration not to be checked
+      name: record.name,
+    }),
+  };
 
   // вывод ошибок в консоль в случае пустых input,
   // но тут кнопка не активна пока не будет заполнены все input
@@ -76,9 +195,7 @@ const CreateOrder = () => {
           span: 14,
         }}
 
-        style={{
-          maxWidth: 600,
-        }}
+       
         initialValues={{
           remember: true,
         }}
@@ -134,6 +251,17 @@ const CreateOrder = () => {
             }
           </Select>
         </Form.Item>
+
+        <Table
+          rowSelection={{
+            type: selectionType,
+            ...rowSelection,
+          }}
+          columns={columns}
+          dataSource={data}
+        />
+
+
 
         <Form.Item wrapperCol={{
           offset: 8,
