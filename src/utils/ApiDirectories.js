@@ -118,19 +118,26 @@ class Api {
 
   //редактирование склада
   patchStorage(data) {
+    const dataUpdate = {
+      id: data.id,
+      name: data.name,
+    }
     return fetch(`${this._baseUrl}/storages`, {
       method: 'PATCH',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataUpdate),
     })
   }
 
   //удаление склада
   deleteStorage(data) {
+    const id = {
+      id: data[0].id
+    };
     return fetch(`${this._baseUrl}/storages`, {
       method: 'DELETE',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(id),
     })
   }
 
@@ -157,19 +164,26 @@ class Api {
 
   //редактирование региона
   patchRegion(data) {
+    const dataUpdate = {
+      id: data.id,
+      name: data.name,
+    }
     return fetch(`${this._baseUrl}/regions`, {
       method: 'PATCH',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataUpdate),
     })
   }
 
   //удаление региона
   deleteRegion(data) {
+    const id = {
+      id: data[0].id
+    };
     return fetch(`${this._baseUrl}/regions`, {
       method: 'DELETE',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(id),
     })
   }
 
