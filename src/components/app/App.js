@@ -21,10 +21,9 @@ const year = new Date();
 function App() {
   return (
     <>
-      <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}>
+      {/* <Space direction="vertical" style={{ width: '100%' }} size={[0, 48]}> */}
         <Layout className={styleApp.bodyMain}>
           <Header className={styleApp.header}>Информационная система по контролю материально-технических ресурсов</Header>
-
             <Layout className={styleApp.main}>
               <Sider className={styleApp.siderStyle}>
                 <MainMenu />
@@ -48,7 +47,7 @@ function App() {
             </Layout>
           <Footer className={styleApp.footer}>© {year.getFullYear()}</Footer>
         </Layout>
-      </Space>
+      {/* </Space> */}
     </>
   );
 }

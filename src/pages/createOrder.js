@@ -1,10 +1,12 @@
-import { Divider, Form, Input, Select, Table } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import { Divider, Form, Button, Select, Space, Table, Typography, Upload } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
 import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
 const { Option } = Select;
+const { Text } = Typography;
 
 const CreateOrder = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
@@ -143,83 +145,22 @@ const CreateOrder = () => {
 
   return (
     <>
-      <Divider orientation="left">Распоряжение</Divider>
+      <Divider orientation="left">
+        <Text>Распоряжение от </Text>
+        <Text type="success">createDate № 123 </Text>
+        <Text> в </Text>
+        <Text type="success">regions</Text>
+        <Text> со </Text>
+        <Text type="success">storage</Text>
+      </Divider>
       <Form
         form={form}
         name="createOrder"
-        labelCol={{
-          span: 8,
-        }}
-        wrapperCol={{
-          span: 14,
-        }}
-        // style={{
-        //   maxWidth: 600,
-        // }}
-        initialValues={{
-          remember: true,
-        }}
         autoComplete='off'
         onFinishFailed={onFinishFailed}
         onFinish={onFinish}
       >
-
-        <Form.Item
-          label="Распоряжение"
-          name='order'
-          rules={[{ required: true, message: 'Введите номер распоряжения' }]}
-        >
-          <Input placeholder='№ распоряжения'></Input>
-        </Form.Item>
-
-        <Form.Item
-          label="От"
-          name='createDate'
-          rules={[{ required: true, message: '' }]}
-        >
-          <Input></Input>
-        </Form.Item>
-
-        <Form.Item
-          name="regions"
-          label="Прошу отгрузить в адрес"
-        >
-          <Select
-            placeholder="Выберите участок для отгрузки"
-            allowClear
-          >
-            {
-              regions.map((item, index) => (
-                <Option key={index} value={`${item?.nameRegion}`}>{item?.nameRegion}</Option>
-              ))
-            }
-          </Select>
-        </Form.Item>
-
-        <Form.Item
-          name="storage"
-          label="Со склада"
-        >
-          <Select
-            placeholder="Выберите с какого склад"
-            allowClear
-          >
-            {
-              storages.map((item, index) => (
-                <Option key={index} value={`${item?.nameStorage}`}>{item?.nameStorage}</Option>
-              ))
-            }
-          </Select>
-        </Form.Item>
-        <Form.Item wrapperCol={{
-          offset: 8,
-          span: 14,
-        }}>
-          <SubmitButton form={form} />
-        </Form.Item>
-      </Form>
-
-      <Table
+        <Table
           rowSelection={rowSelection}
           columns={columns}
           dataSource={test}
@@ -227,6 +168,17 @@ const CreateOrder = () => {
             x: '80%',
           }}
         />
+        <Form.Item wrapperCol={{
+          offset: 1,
+        }}>
+          <Space>
+            <Button type="primary">Сохранить</Button>
+            <Upload>
+              <Button icon={<UploadOutlined />}>Экспорт из Excel</Button>
+            </Upload>
+          </Space>
+        </Form.Item>
+      </Form>
     </>
   )
 }
