@@ -86,8 +86,8 @@ const Activities = () => {
     },
     {
       title: 'Объекты',
-      dataIndex: 'name',
-      key: 'name',
+      dataIndex: 'nameActivity',
+      key: 'nameActivity',
       editable: true,
     },
     {
@@ -151,7 +151,7 @@ const Activities = () => {
         const formattedActivities = res.map((item, n) => {
           return {
             id: item.id,
-            name: item.nameActivity,
+            nameActivity: item.nameActivity,
             number: n+1,
             key: `${uuidv4()}`,
           }

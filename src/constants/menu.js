@@ -4,7 +4,7 @@ import {
     LaptopOutlined,
 } from '@ant-design/icons';
 
-export const menuLevel_2_Orders = [
+const menuLevel_2_Orders = [
     {
         'name': 'Создать',
         'url':'/order'
@@ -17,6 +17,20 @@ export const menuLevel_2_Orders = [
         'name': 'Печать',
         'url':'/users'
     },
+];
+const menuLevel_2_Apllication = [
+  {
+      'name': 'Создать',
+      'url':'/showApllication'
+  },
+  {
+      'name': 'Просмотр',
+      'url':'Application'
+  },
+  {
+      'name': 'Печать',
+      'url':'/printApllication'
+  },
 ];
 export const menuLevel_2_Directories = [
     {
@@ -68,7 +82,7 @@ export const OBJECT_MENU = [
     {
         'icon': FileTextOutlined,
         'nameMenu': 'Приложение № 3',
-        'menuLevel_2': menuLevel_2_Orders,
+        'menuLevel_2': menuLevel_2_Apllication,
     },
     {
         'icon': FileTextOutlined,

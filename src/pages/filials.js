@@ -86,8 +86,8 @@ const Filials = () => {
     },
     {
       title: 'Название филиала',
-      dataIndex: 'name',
-      key: 'name',
+      dataIndex: 'nameFilial',
+      key: 'nameFilial',
       editable: true,
     },
     {
@@ -151,7 +151,7 @@ const Filials = () => {
         const formattedFilials = res.map((item, n) => {
           return {
             id: item.id,
-            name: item.nameFilial,
+            nameFilial: item.nameFilial,
             number: n+1,
             key: `${uuidv4()}`,
           }
