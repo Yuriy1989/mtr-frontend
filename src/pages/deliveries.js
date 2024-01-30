@@ -86,8 +86,8 @@ const Deliveries = () => {
     },
     {
       title: 'Режим доставки',
-      dataIndex: 'name',
-      key: 'name',
+      dataIndex: 'nameDelivery',
+      key: 'nameDelivery',
       editable: true,
     },
     {
@@ -151,7 +151,7 @@ const Deliveries = () => {
         const formattedDeliveries = res.map((item, n) => {
           return {
             id: item.id,
-            name: item.nameDelivery,
+            nameDelivery: item.nameDelivery,
             number: n+1,
             key: `${uuidv4()}`,
           }

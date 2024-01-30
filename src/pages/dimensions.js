@@ -86,8 +86,8 @@ const Dimensions = () => {
     },
     {
       title: 'Единицы измерения',
-      dataIndex: 'name',
-      key: 'name',
+      dataIndex: 'nameDimension',
+      key: 'nameDimension',
       editable: true,
     },
     {
@@ -151,7 +151,7 @@ const Dimensions = () => {
         const formattedDimensions = res.map((item, n) => {
           return {
             id: item.id,
-            name: item.nameDimension,
+            nameDimension: item.nameDimension,
             number: n+1,
             key: `${uuidv4()}`,
           }

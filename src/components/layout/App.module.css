@@ -1,0 +1,34 @@
+.bodyMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.header {
+  text-align: left;
+  color: #fff;
+}
+
+
+.main {
+  flex-grow: 1;
+}
+
+.siderStyle {
+  text-align: 'center';
+  line-height: '120px';
+  margin-right: 20px;
+  color: '#fff';
+  background-color: '#3ba0e9';
+}
+
+.contentStyle {
+  padding: 10px;
+}
+
+.footer {
+  flex-shrink: 0;
+  text-align: center;
+  color: #fff;
+  background-color: #001529;
+}

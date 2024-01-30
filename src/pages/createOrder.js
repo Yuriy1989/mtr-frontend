@@ -40,7 +40,7 @@ const CreateOrder = () => {
     },
     {
       title: 'Инвентарный номер объекта',
-      dataIndex: 'numberActivity',
+      dataIndex: '-----------',
     },
     {
       title: 'Единицы измерения',
@@ -174,7 +174,7 @@ const CreateOrder = () => {
           <Space>
             <Button type="primary">Сохранить</Button>
             <Upload>
-              <Button icon={<UploadOutlined />}>Экспорт из Excel</Button>
+              <Button icon={<UploadOutlined />}>Импорт из Excel</Button>
             </Upload>
           </Space>
         </Form.Item>

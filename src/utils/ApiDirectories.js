@@ -77,15 +77,22 @@ class Api {
 
   //редактирование филиала
   patchFilial(data) {
+    const dataPatch = {
+      id: data.id,
+      nameFilial: data.nameFilial,
+    }
     return fetch(`${this._baseUrl}/filials`, {
       method: 'PATCH',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataPatch),
     })
   }
 
   //удаление филиала
   deleteFilial(data) {
+    const id = {
+      id: data[0].id,
+    };
     return fetch(`${this._baseUrl}/filials`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
@@ -208,6 +215,10 @@ class Api {
 
   //редактирование единицы измерения
   patchDimension(data) {
+    const dataPatch = {
+      id: data.id,
+      nameDimension: data.nameDimension,
+    }
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'PATCH',
       headers: HEADERTHISCONTENTTYPE,
@@ -217,6 +228,9 @@ class Api {
 
   //удаление единицы измерения
   deleteDimension(data) {
+    const id = {
+      id: data[0].id,
+    };
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
@@ -247,6 +261,10 @@ class Api {
 
   //редактирование режима доставки
   patchDeliverie(data) {
+    const dataPatch = {
+      id: data.id,
+      nameDelivery: data.nameDelivery,
+    }
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'PATCH',
       headers: HEADERTHISCONTENTTYPE,
@@ -256,6 +274,9 @@ class Api {
 
   //удаление режима доставки
   deleteDeliverie(data) {
+    const id = {
+      id: data[0].id,
+    };
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
@@ -286,6 +307,10 @@ class Api {
 
     //редактирование объекта
     patchActivitie(data) {
+      const dataPatch = {
+        id: data.id,
+        nameActivity: data.nameActivity,
+      }
       return fetch(`${this._baseUrl}/activities`, {
         method: 'PATCH',
         headers: HEADERTHISCONTENTTYPE,
@@ -295,6 +320,9 @@ class Api {
 
     //удаление объекта
     deleteActivitie(data) {
+      const id = {
+        id: data[0].id,
+      };
       return fetch(`${this._baseUrl}/activities`, {
         method: 'DELETE',
         headers: HEADERTHISCONTENTTYPE,
