@@ -96,7 +96,7 @@ class Api {
     return fetch(`${this._baseUrl}/filials`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(id),
     })
   }
 
@@ -222,7 +222,7 @@ class Api {
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'PATCH',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataPatch),
     })
   }
 
@@ -234,7 +234,7 @@ class Api {
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(id),
     })
   }
 
@@ -268,7 +268,7 @@ class Api {
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'PATCH',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataPatch),
     })
   }
 
@@ -280,7 +280,7 @@ class Api {
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(id),
     })
   }
 
@@ -314,7 +314,7 @@ class Api {
       return fetch(`${this._baseUrl}/activities`, {
         method: 'PATCH',
         headers: HEADERTHISCONTENTTYPE,
-        body: JSON.stringify(data),
+        body: JSON.stringify(dataPatch),
       })
     }
 
@@ -326,7 +326,7 @@ class Api {
       return fetch(`${this._baseUrl}/activities`, {
         method: 'DELETE',
         headers: HEADERTHISCONTENTTYPE,
-        body: JSON.stringify(data),
+        body: JSON.stringify(id),
       })
     }
 }
