@@ -1,6 +1,4 @@
-import { SERVERNAME } from '../constants/server'
-
-const headersWithContentType = { "Content-Type": "application/json" };
+import { HEADERTHISCONTENTTYPE, SERVERNAME } from '../constants/server'
 
 class Api {
   constructor(options) {
@@ -11,7 +9,7 @@ class Api {
   createDepartment(data) {
     return fetch(`${this._baseUrl}/departments`, {
       method: 'POST',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -22,7 +20,7 @@ class Api {
   getDepartmentsAll() {
     return fetch(`${this._baseUrl}/departments`, {
       method: 'GET',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
@@ -37,7 +35,7 @@ class Api {
     }
     return fetch(`${this._baseUrl}/departments`, {
       method: 'PATCH',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(dataPatch),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -51,7 +49,7 @@ class Api {
     };
     return fetch(`${this._baseUrl}/departments`, {
       method: 'DELETE',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(id),
     })
   }
@@ -60,7 +58,7 @@ class Api {
   createFilial(data) {
     return fetch(`${this._baseUrl}/filials/`, {
       method: 'POST',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -71,7 +69,7 @@ class Api {
   getFilialsAll() {
     return fetch(`${this._baseUrl}/filials`, {
       method: 'GET',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
@@ -81,7 +79,7 @@ class Api {
   patchFilial(data) {
     return fetch(`${this._baseUrl}/filials`, {
       method: 'PATCH',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
   }
@@ -90,7 +88,7 @@ class Api {
   deleteFilial(data) {
     return fetch(`${this._baseUrl}/filials`, {
       method: 'DELETE',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
   }
@@ -99,7 +97,7 @@ class Api {
   createStorage(data) {
     return fetch(`${this._baseUrl}/storages/`, {
       method: 'POST',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -110,7 +108,7 @@ class Api {
   getStoragesAll() {
     return fetch(`${this._baseUrl}/storages`, {
       method: 'GET',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
@@ -124,7 +122,7 @@ class Api {
     }
     return fetch(`${this._baseUrl}/storages`, {
       method: 'PATCH',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(dataUpdate),
     })
   }
@@ -136,7 +134,7 @@ class Api {
     };
     return fetch(`${this._baseUrl}/storages`, {
       method: 'DELETE',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(id),
     })
   }
@@ -145,7 +143,7 @@ class Api {
   createRegion(data) {
     return fetch(`${this._baseUrl}/regions/`, {
       method: 'POST',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -156,7 +154,7 @@ class Api {
   getRegionsAll() {
     return fetch(`${this._baseUrl}/regions`, {
       method: 'GET',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
@@ -170,7 +168,7 @@ class Api {
     }
     return fetch(`${this._baseUrl}/regions`, {
       method: 'PATCH',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(dataUpdate),
     })
   }
@@ -182,7 +180,7 @@ class Api {
     };
     return fetch(`${this._baseUrl}/regions`, {
       method: 'DELETE',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(id),
     })
   }
@@ -191,7 +189,7 @@ class Api {
   createDimension(data) {
     return fetch(`${this._baseUrl}/dimensions/`, {
       method: 'POST',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -202,7 +200,7 @@ class Api {
   getDimensionsAll() {
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'GET',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
@@ -212,7 +210,7 @@ class Api {
   patchDimension(data) {
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'PATCH',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
   }
@@ -221,7 +219,7 @@ class Api {
   deleteDimension(data) {
     return fetch(`${this._baseUrl}/dimensions`, {
       method: 'DELETE',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
   }
@@ -230,7 +228,7 @@ class Api {
   createDeliverie(data) {
     return fetch(`${this._baseUrl}/deliveries/`, {
       method: 'POST',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -241,7 +239,7 @@ class Api {
   getDeliveriesAll() {
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'GET',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
@@ -251,7 +249,7 @@ class Api {
   patchDeliverie(data) {
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'PATCH',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
   }
@@ -260,7 +258,7 @@ class Api {
   deleteDeliverie(data) {
     return fetch(`${this._baseUrl}/deliveries`, {
       method: 'DELETE',
-      headers: headersWithContentType,
+      headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })
   }
@@ -269,7 +267,7 @@ class Api {
     createActivitie(data) {
       return fetch(`${this._baseUrl}/activities/`, {
         method: 'POST',
-        headers: headersWithContentType,
+        headers: HEADERTHISCONTENTTYPE,
         body: JSON.stringify(data),
       })
         .then(res => res.ok ? res.json() : Promise.reject(res.status))
@@ -280,7 +278,7 @@ class Api {
     getActivitiesAll() {
       return fetch(`${this._baseUrl}/activities`, {
         method: 'GET',
-        headers: headersWithContentType,
+        headers: HEADERTHISCONTENTTYPE,
       })
         .then(res => res.ok ? res.json() : Promise.reject(res.status))
         .catch(console.log)
@@ -290,7 +288,7 @@ class Api {
     patchActivitie(data) {
       return fetch(`${this._baseUrl}/activities`, {
         method: 'PATCH',
-        headers: headersWithContentType,
+        headers: HEADERTHISCONTENTTYPE,
         body: JSON.stringify(data),
       })
     }
@@ -299,7 +297,7 @@ class Api {
     deleteActivitie(data) {
       return fetch(`${this._baseUrl}/activities`, {
         method: 'DELETE',
-        headers: headersWithContentType,
+        headers: HEADERTHISCONTENTTYPE,
         body: JSON.stringify(data),
       })
     }
