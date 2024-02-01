@@ -7,6 +7,7 @@ class Api {
 
   //создание распоряжения
   createOrder(data) {
+    console.log('data', data);
     return fetch(`${this._baseUrl}/orders`, {
       method: 'POST',
       headers: HEADERTHISCONTENTTYPE,

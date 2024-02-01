@@ -1,8 +1,10 @@
 import { Divider, Form, Input, Select } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
+import { api as apiOrder } from '../utils/ApiOrders'
 import { useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
+import { useNavigate } from 'react-router-dom';
 
 const { Option } = Select;
 
@@ -11,6 +13,7 @@ const Order = () => {
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
+  const navigate = useNavigate();
 
   // вывод ошибок в консоль в случае пустых input,
   // но тут кнопка не активна пока не будет заполнены все input
@@ -18,11 +21,12 @@ const Order = () => {
     console.error('Failed', errorInfo);
   }
 
-  // запрос к бекенду для добавления нового объекта
+  // запрос к бекенду для добавления создания нового распоряжения
   const onFinish = useCallback((values) => {
-    api.createActivitie(values)
+    apiOrder.createOrder(values)
       .then(res => {
-        getActivities();
+        navigate('/createOrder');
+        // getActivities();
       })
   }, []);
 
@@ -86,7 +90,7 @@ const Order = () => {
         onFinishFailed={onFinishFailed}
         onFinish={onFinish}
       >
-
+{/*
         <Form.Item
           label="Распоряжение"
           name='order'
@@ -101,7 +105,7 @@ const Order = () => {
           rules={[{ required: true, message: '' }]}
         >
           <Input></Input>
-        </Form.Item>
+        </Form.Item> */}
 
         <Form.Item
           name="regions"
