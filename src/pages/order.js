@@ -25,7 +25,7 @@ const Order = () => {
   const onFinish = useCallback((values) => {
     apiOrder.createOrder(values)
       .then(res => {
-        navigate('/createOrder');
+        // navigate('/createOrder');
         // getActivities();
       })
   }, []);
