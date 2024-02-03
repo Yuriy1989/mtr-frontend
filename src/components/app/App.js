@@ -12,6 +12,7 @@ import Login from '../../pages/login';
 import Order from '../../pages/order';
 import CreateOrder from '../../pages/createOrder';
 import Application from '../../pages/application'
+import ShowOrders from '../../pages/showOrders'
 import LayoutMain from '../../components/layout/layout';
 
 function App() {
@@ -29,11 +30,12 @@ function App() {
           <Route path='/dimensions' element={<Dimensions />} />
           <Route path='/activities' element={<Activities />} />
           <Route path='/order' element={<Order />} />
-          <Route path='/createOrder' element={<CreateOrder />} />
+          <Route path='/showOrders' element={<ShowOrders />} />
           {/* <Route path='/Apllication' element={<Application />} /> */}
         </Route>
         <Route path='/login' element={<Login />} />
         <Route path='/Application' element={<Application />} />
+        <Route path='/createOrder' element={<CreateOrder />} />
       </Routes>
     </>
   );

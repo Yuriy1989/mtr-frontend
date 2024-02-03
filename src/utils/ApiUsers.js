@@ -10,7 +10,6 @@ class ApiUser {
   //создание нового пользователя
   createUser(data) {
     data.department = +data.department;
-    console.log('api data', data)
     return fetch(`${this._baseUrl}/users`, {
       method: 'POST',
       headers: headersWithContentType,
@@ -31,10 +30,13 @@ class ApiUser {
   }
 
   deleteUsers(data) {
+    const dataDeleteUser = {
+      id: data[0].id,
+    }
     return fetch (`${this._baseUrl}/users`, {
       method: 'DELETE',
       headers: headersWithContentType,
-      body: JSON.stringify(data),
+      body: JSON.stringify(dataDeleteUser),
     })
   }
 }

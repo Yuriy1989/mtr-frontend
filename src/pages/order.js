@@ -21,8 +21,9 @@ const Order = () => {
     console.error('Failed', errorInfo);
   }
 
-  // запрос к бекенду для добавления создания нового распоряжения
+  // запрос к бекенду для создания нового распоряжения
   const onFinish = useCallback((values) => {
+    
     apiOrder.createOrder(values)
       .then(res => {
         // navigate('/createOrder');

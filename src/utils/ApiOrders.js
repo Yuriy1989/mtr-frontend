@@ -7,16 +7,25 @@ class Api {
 
   //создание распоряжения
   createOrder(data) {
-    console.log('data', data);
     const createUser = 'yura';
     const dataTest = {
       ...data,
       createUser,
     }
+    console.log('dataTest', dataTest);
     return fetch(`${this._baseUrl}/orders`, {
       method: 'POST',
       headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(dataTest),
+    })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+  }
+
+  getOrders() {
+    return fetch(`${this._baseUrl}/orders`, {
+      method: 'GET',
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)

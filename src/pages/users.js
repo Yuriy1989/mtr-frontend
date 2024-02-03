@@ -158,7 +158,7 @@ const Users = () => {
     const newData = users.filter((item) => item.key !== key);
     const deleteData = users.filter((item) => item.key === key);
     setUsers(newData);
-    api.deleteUsers(deleteData)
+    apiUsers.deleteUsers(deleteData)
       .then(res => {
         getUsers();
       })
@@ -202,8 +202,6 @@ const Users = () => {
           }
         })
         setUsers(formattedUsers);
-        console.log('res', res)
-        console.log('formattedUsers', formattedUsers)
       })
       .catch((err) => console.log(err));
   }
