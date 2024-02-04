@@ -23,11 +23,16 @@ const Order = () => {
 
   // запрос к бекенду для создания нового распоряжения
   const onFinish = useCallback((values) => {
-    
-    apiOrder.createOrder(values)
+    apiOrder.getOrders()
       .then(res => {
-        // navigate('/createOrder');
-        // getActivities();
+        console.log('getOrders',res);
+      })
+      .then(res => {
+        apiOrder.createOrder(values)
+        .then(res => {
+          // navigate('/createOrder');
+          // getActivities();
+        })
       })
   }, []);
 
