@@ -15,25 +15,25 @@ const ShowOrders = () => {
 
   const columns = [
     {
-      title: 'Name',
-      dataIndex: 'name',
-      key: 'name',
+      title: '№',
+      dataIndex: 'number',
+      key: 'number',
       render: (text) => <a>{text}</a>,
     },
     {
-      title: 'Age',
-      dataIndex: 'age',
-      key: 'age',
+      title: 'Распоряжение',
+      dataIndex: 'order',
+      key: 'order',
     },
     {
-      title: 'Address',
-      dataIndex: 'address',
-      key: 'address',
+      title: 'Исполнитель',
+      dataIndex: 'author',
+      key: 'author',
     },
     {
-      title: 'Tags',
-      key: 'tags',
-      dataIndex: 'tags',
+      title: 'Статус',
+      key: 'status',
+      dataIndex: 'status',
       render: (_, { tags }) => (
         <>
           {tags.map((tag) => {
@@ -51,7 +51,7 @@ const ShowOrders = () => {
       ),
     },
     {
-      title: 'Action',
+      title: 'Операции',
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
