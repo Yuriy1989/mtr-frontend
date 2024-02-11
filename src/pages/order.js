@@ -23,8 +23,10 @@ const Order = () => {
 
   // запрос к бекенду для создания нового распоряжения
   const onFinish = useCallback((values) => {
+    console.log('form', form);
     apiOrder.getOrders()
       .then(res => {
+        //запрос на проверку номера распоряжения, для исключения дублей
         console.log('getOrders',res);
       })
       .then(res => {
@@ -96,23 +98,6 @@ const Order = () => {
         onFinishFailed={onFinishFailed}
         onFinish={onFinish}
       >
-{/*
-        <Form.Item
-          label="Распоряжение"
-          name='order'
-          rules={[{ required: true, message: 'Введите номер распоряжения' }]}
-        >
-          <Input placeholder='№ распоряжения'></Input>
-        </Form.Item>
-
-        <Form.Item
-          label="От"
-          name='createDate'
-          rules={[{ required: true, message: '' }]}
-        >
-          <Input></Input>
-        </Form.Item> */}
-
         <Form.Item
           name="regions"
           label="Прошу отгрузить в адрес"
@@ -123,7 +108,7 @@ const Order = () => {
           >
             {
               regions.map((item, index) => (
-                <Option key={index} value={`${item?.nameRegion}`}>{item?.nameRegion}</Option>
+                <Option key={index} value={`${item?.id}`}>{item?.nameRegion}</Option>
               ))
             }
           </Select>
@@ -139,7 +124,7 @@ const Order = () => {
           >
             {
               storages.map((item, index) => (
-                <Option key={index} value={`${item?.nameStorage}`}>{item?.nameStorage}</Option>
+                <Option key={index} value={`${item?.id}`}>{item?.nameStorage}</Option>
               ))
             }
           </Select>
