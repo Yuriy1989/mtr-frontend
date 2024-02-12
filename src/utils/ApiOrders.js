@@ -7,10 +7,11 @@ class Api {
 
   //создание распоряжения
   createOrder(data) {
-    const createUser = 'yura';
+    const user = 2;
     const dataTest = {
-      ...data,
-      createUser,
+     region: data.regions,
+     storage: data.storage,
+     user,
     }
     console.log('dataTest', dataTest);
     return fetch(`${this._baseUrl}/orders`, {
