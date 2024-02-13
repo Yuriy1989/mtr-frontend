@@ -3,7 +3,6 @@ import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
 import { api as apiOrder } from '../utils/ApiOrders'
 import { useCallback, useEffect, useState } from 'react';
-import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
 
 const { Option } = Select;
@@ -16,40 +15,40 @@ const ShowOrders = () => {
   const columns = [
     {
       title: '№',
-      dataIndex: 'number',
-      key: 'number',
+      dataIndex: 'numberOrder',
+      key: 'numberOrder',
       render: (text) => <a>{text}</a>,
     },
     {
       title: 'Распоряжение',
-      dataIndex: 'order',
-      key: 'order',
+      dataIndex: 'numberOrder',
+      key: 'numberOrder',
     },
     {
       title: 'Исполнитель',
-      dataIndex: 'author',
-      key: 'author',
+      dataIndex: 'numberOrder',
+      key: 'numberOrder',
     },
-    {
-      title: 'Статус',
-      key: 'status',
-      dataIndex: 'status',
-      render: (_, { tags }) => (
-        <>
-          {tags.map((tag) => {
-            let color = tag.length > 5 ? 'geekblue' : 'green';
-            if (tag === 'loser') {
-              color = 'volcano';
-            }
-            return (
-              <Tag color={color} key={tag}>
-                {tag.toUpperCase()}
-              </Tag>
-            );
-          })}
-        </>
-      ),
-    },
+    // {
+    //   title: 'Статус',
+    //   key: 'numberOrder',
+    //   dataIndex: 'numberOrder',
+    //   render: (_, { tags }) => (
+    //     <>
+    //       {tags.map((tag) => {
+    //         let color = tag.length > 5 ? 'geekblue' : 'green';
+    //         if (tag === 'loser') {
+    //           color = 'volcano';
+    //         }
+    //         return (
+    //           <Tag color={color} key={tag}>
+    //             {tag.toUpperCase()}
+    //           </Tag>
+    //         );
+    //       })}
+    //     </>
+    //   ),
+    // },
     {
       title: 'Операции',
       key: 'action',
@@ -81,10 +80,11 @@ const ShowOrders = () => {
   const getOrders = () => {
     apiOrder.getOrders()
       .then(res => {
-        const formattedOrders = res.map((item, m) => {
+        console.log('res', res);
+        const formattedOrders = res.map((item, n) => {
           return {
             id: item.id,
-            numberOrder: item.numberOrder,
+            numberOrder: item.id,
           }
         })
         setOrders(formattedOrders)
