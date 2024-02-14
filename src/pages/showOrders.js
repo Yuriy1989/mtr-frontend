@@ -1,6 +1,7 @@
 import { Divider, Form, Input, Select, Space, Table, Tag } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
+import { v4 as uuidv4 } from 'uuid';
 import { api as apiOrder } from '../utils/ApiOrders'
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,9 +16,8 @@ const ShowOrders = () => {
   const columns = [
     {
       title: '№',
-      dataIndex: 'numberOrder',
-      key: 'numberOrder',
-      render: (text) => <a>{text}</a>,
+      dataIndex: 'id',
+      key: 'id',
     },
     {
       title: 'Распоряжение',
@@ -26,8 +26,8 @@ const ShowOrders = () => {
     },
     {
       title: 'Исполнитель',
-      dataIndex: 'numberOrder',
-      key: 'numberOrder',
+      dataIndex: 'author',
+      key: 'author',
     },
     // {
     //   title: 'Статус',
@@ -54,8 +54,9 @@ const ShowOrders = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <a>Invite {record.name}</a>
-          <a>Delete</a>
+          <a>Просмотр {record.name}</a>
+          <a>Удалить</a>
+          <a>Распечатать</a>
         </Space>
       ),
     },
@@ -82,9 +83,12 @@ const ShowOrders = () => {
       .then(res => {
         console.log('res', res);
         const formattedOrders = res.map((item, n) => {
+          var date = new Date(item.createdAt);
           return {
             id: item.id,
-            numberOrder: item.id,
+            key: uuidv4(),
+            numberOrder: `от ${date.toLocaleDateString()} № ${item.id}`,
+            author: `${item.user.firstName} ${item.user.lastName} ${item.user.surname}`,
           }
         })
         setOrders(formattedOrders)
