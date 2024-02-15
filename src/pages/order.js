@@ -32,7 +32,7 @@ const Order = () => {
       .then(res => {
         apiOrder.createOrder(values)
         .then(res => {
-          // navigate('/createOrder');
+          navigate('/createOrder');
           // getActivities();
         })
       })

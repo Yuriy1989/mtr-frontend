@@ -1,12 +1,91 @@
 import { UploadOutlined } from '@ant-design/icons';
-import { Divider, Form, Button, Select, Space, Table, Typography, Upload } from 'antd';
+import { Divider, Form, Input, Button, Select, Space, Popconfirm, Table, Typography, Upload } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
-import { useCallback, useEffect, useState } from 'react';
+import React, { useContext, useRef, useCallback, useEffect, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 
 const { Option } = Select;
 const { Text } = Typography;
+const EditableContext = React.createContext(null);
+
+const EditableRow = ({ index, ...props }) => {
+  const [form] = Form.useForm();
+  return (
+    <Form form={form} component={false}>
+      <EditableContext.Provider value={form}>
+        <tr {...props} />
+      </EditableContext.Provider>
+    </Form>
+  );
+};
+
+const EditableCell = ({
+  title,
+  editable,
+  children,
+  dataIndex,
+  record,
+  handleSave,
+  ...restProps
+}) => {
+  const [editing, setEditing] = useState(false);
+  const inputRef = useRef(null);
+  const form = useContext(EditableContext);
+  useEffect(() => {
+    if (editing) {
+      inputRef.current.focus();
+    }
+  }, [editing]);
+  const toggleEdit = () => {
+    setEditing(!editing);
+    form.setFieldsValue({
+      [dataIndex]: record[dataIndex],
+    });
+  };
+  const save = async () => {
+    try {
+      const values = await form.validateFields();
+      toggleEdit();
+      handleSave({
+        ...record,
+        ...values,
+      });
+    } catch (errInfo) {
+      console.log('Save failed:', errInfo);
+    }
+  };
+  let childNode = children;
+  if (editable) {
+    childNode = editing ? (
+      <Form.Item
+        style={{
+          margin: 0,
+        }}
+        name={dataIndex}
+        rules={[
+          {
+            required: true,
+            message: `${title} is required.`,
+          },
+        ]}
+      >
+        <Input ref={inputRef} onPressEnter={save} onBlur={save} />
+      </Form.Item>
+    ) : (
+      <div
+        className="editable-cell-value-wrap"
+        style={{
+          paddingRight: 24,
+        }}
+        onClick={toggleEdit}
+      >
+        {children}
+      </div>
+    );
+  }
+  return <td {...restProps}>{childNode}</td>;
+};
 
 const CreateOrder = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
@@ -14,55 +93,146 @@ const CreateOrder = () => {
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
   const [test, setTest] = useState([]); //test
+  const [dataSource, setDataSource] = useState([
+    {
+      key: '0',
+      name: 'Edward King 0',
+      age: '32',
+      address: 'London, Park Lane no. 0',
+    },
+    {
+      key: '1',
+      name: 'Edward King 1',
+      age: '32',
+      address: 'London, Park Lane no. 1',
+    },
+  ]);
+  const [count, setCount] = useState(2);
+  const handleDelete = (key) => {
+    const newData = dataSource.filter((item) => item.key !== key);
+    setDataSource(newData);
+  };
 
-  const columns = [
+  const defaultColumns = [
     {
-      title: '№ п/п',
-      dataIndex: 'number',
-      render: (text) => <a>{text}</a>,
+      title: 'name',
+      dataIndex: 'name',
+      width: '30%',
+      editable: true,
     },
     {
-      title: 'Код МТР',
-      dataIndex: 'codeMTR',
-      render: (text) => <a>{text}</a>,
+      title: 'age',
+      dataIndex: 'age',
     },
     {
-      title: 'Номер партии',
-      dataIndex: 'numberPartMTR',
+      title: 'address',
+      dataIndex: 'address',
     },
     {
-      title: 'Наименование МТР',
-      dataIndex: 'nameMTR',
-    },
-    {
-      title: 'Объект',
-      dataIndex: 'nameActivity',
-    },
-    {
-      title: 'Инвентарный номер объекта',
-      dataIndex: '-----------',
-    },
-    {
-      title: 'Единицы измерения',
-      dataIndex: 'nameDimension',
-    },
-    {
-      title: 'Количество',
-      dataIndex: 'amountMTR',
-    },
-    {
-      title: 'Филиал',
-      dataIndex: 'nameFilial',
-    },
-    {
-      title: 'Режим Доставки МТР, условия транспортировки',
-      dataIndex: 'nameDelivery',
-    },
-    {
-      title: 'Примечание',
-      dataIndex: 'note',
+      title: 'operation',
+      dataIndex: 'operation',
+      render: (_, record) =>
+        dataSource.length >= 1 ? (
+          <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
+            <a>Delete</a>
+          </Popconfirm>
+        ) : null,
     },
   ];
+
+  const handleAdd = () => {
+    const newData = {
+      key: count,
+      name: `Edward King ${count}`,
+      age: '32',
+      address: `London, Park Lane no. ${count}`,
+    };
+    setDataSource([...dataSource, newData]);
+    setCount(count + 1);
+  };
+
+  const handleSave = (row) => {
+    const newData = [...dataSource];
+    const index = newData.findIndex((item) => row.key === item.key);
+    const item = newData[index];
+    newData.splice(index, 1, {
+      ...item,
+      ...row,
+    });
+    setDataSource(newData);
+  };
+
+  const components = {
+    body: {
+      row: EditableRow,
+      cell: EditableCell,
+    },
+  };
+
+  const columns = defaultColumns.map((col) => {
+    if (!col.editable) {
+      return col;
+    }
+    return {
+      ...col,
+      onCell: (record) => ({
+        record,
+        editable: col.editable,
+        dataIndex: col.dataIndex,
+        title: col.title,
+        handleSave,
+      }),
+    };
+  });
+
+  // const columns = [
+  //   {
+  //     title: '№ п/п',
+  //     dataIndex: 'number',
+  //     render: (text) => <a>{text}</a>,
+  //   },
+  //   {
+  //     title: 'Код МТР',
+  //     dataIndex: 'codeMTR',
+  //     render: (text) => <a>{text}</a>,
+  //   },
+  //   {
+  //     title: 'Номер партии',
+  //     dataIndex: 'numberPartMTR',
+  //   },
+  //   {
+  //     title: 'Наименование МТР',
+  //     dataIndex: 'nameMTR',
+  //   },
+  //   {
+  //     title: 'Объект',
+  //     dataIndex: 'nameActivity',
+  //   },
+  //   {
+  //     title: 'Инвентарный номер объекта',
+  //     dataIndex: '-----------',
+  //   },
+  //   {
+  //     title: 'Единицы измерения',
+  //     dataIndex: 'nameDimension',
+  //   },
+  //   {
+  //     title: 'Количество',
+  //     dataIndex: 'amountMTR',
+  //   },
+  //   {
+  //     title: 'Филиал',
+  //     dataIndex: 'nameFilial',
+  //   },
+  //   {
+  //     title: 'Режим Доставки МТР, условия транспортировки',
+  //     dataIndex: 'nameDelivery',
+  //   },
+  //   {
+  //     title: 'Примечание',
+  //     dataIndex: 'note',
+  //   },
+  // ];
 
   const createTable = () => {
     const table = [];
@@ -160,10 +330,21 @@ const CreateOrder = () => {
         onFinishFailed={onFinishFailed}
         onFinish={onFinish}
       >
+        <Button
+          onClick={handleAdd}
+          type="primary"
+          style={{
+            marginBottom: 16,
+          }}
+        >
+          Add a row
+        </Button>
         <Table
+          components={components}
+          bordered
           rowSelection={rowSelection}
           columns={columns}
-          dataSource={test}
+          dataSource={dataSource}
           scroll={{
             x: '80%',
           }}
