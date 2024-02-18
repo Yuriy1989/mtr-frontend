@@ -61,6 +61,7 @@ const EditableCell = ({
       <Form.Item
         style={{
           margin: 0,
+          Width: 600,
         }}
         name={dataIndex}
         rules={[
@@ -70,7 +71,20 @@ const EditableCell = ({
           },
         ]}
       >
-        <Input ref={inputRef} onPressEnter={save} onBlur={save} />
+        {/* <Input ref={inputRef} onPressEnter={save} onBlur={save} /> */}
+        <Select
+            placeholder="Выберите отдел(группу) в которой числиться пользователь"
+            allowClear
+            ref={inputRef}
+          >
+             <Option key={1} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
+             <Option key={2} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
+            {/* {
+              departments.map((item, index) => (
+                <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
+              ))
+            } */}
+          </Select>
       </Form.Item>
     ) : (
       <div
@@ -89,6 +103,7 @@ const EditableCell = ({
 
 const CreateOrder = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
+  const [formNewString] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии новой строки
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
@@ -117,16 +132,20 @@ const CreateOrder = () => {
     {
       title: 'name',
       dataIndex: 'name',
-      width: '30%',
+      width: '15%',
       editable: true,
     },
     {
       title: 'age',
       dataIndex: 'age',
+      width: '15%',
+      editable: true,
     },
     {
       title: 'address',
       dataIndex: 'address',
+      width: '15%',
+      editable: true,
     },
     {
       title: 'operation',
@@ -144,7 +163,26 @@ const CreateOrder = () => {
     const newData = {
       key: count,
       name: `Edward King ${count}`,
-      age: '32',
+      age: <Form.Item
+      name="department"
+      label="Отдел(группа)"
+      rules={[
+        {
+          required: true,
+        },
+      ]}
+    >
+      <Select
+        placeholder="Выберите отдел(группу) в которой числиться пользователь"
+        allowClear
+      >
+        {/* {
+          departments.map((item, index) => (
+            <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
+          ))
+        } */}
+      </Select>
+    </Form.Item>,
       address: `London, Park Lane no. ${count}`,
     };
     setDataSource([...dataSource, newData]);
@@ -337,7 +375,7 @@ const CreateOrder = () => {
             marginBottom: 16,
           }}
         >
-          Add a row
+          Добавить строку
         </Button>
         <Table
           components={components}
@@ -360,6 +398,42 @@ const CreateOrder = () => {
           </Space>
         </Form.Item>
       </Form>
+
+      {/* <Form
+      form={formNewString}
+        name="createDeliverie"
+        labelCol={{
+          span: 40,
+        }}
+        wrapperCol={{
+          span: 14,
+        }}
+
+        style={{
+          maxWidth: 600,
+        }}
+        initialValues={{
+          remember: true,
+        }}
+        autoComplete='off'
+        onFinishFailed={onFinishFailed}
+        onFinish={onFinish}
+      >
+
+        <Form.Item
+          name='nameDelivery'
+          rules={[{ required: true, message: 'Введите название режима доставки' }]}
+        >
+          <Input placeholder='Режим доставки'></Input>
+        </Form.Item>
+
+        <Form.Item wrapperCol={{
+          offset: 4,
+          span: 14,
+        }}>
+           <SubmitButton form={formNewString} />
+        </Form.Item>
+      </Form> */}
     </>
   )
 }
