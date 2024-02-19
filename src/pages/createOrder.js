@@ -9,97 +9,97 @@ const { Option } = Select;
 const { Text } = Typography;
 const EditableContext = React.createContext(null);
 
-const EditableRow = ({ index, ...props }) => {
-  const [form] = Form.useForm();
-  return (
-    <Form form={form} component={false}>
-      <EditableContext.Provider value={form}>
-        <tr {...props} />
-      </EditableContext.Provider>
-    </Form>
-  );
-};
+// const EditableRow = ({ index, ...props }) => {
+//   const [form] = Form.useForm();
+//   return (
+//     <Form form={form} component={false}>
+//       <EditableContext.Provider value={form}>
+//         <tr {...props} />
+//       </EditableContext.Provider>
+//     </Form>
+//   );
+// };
 
-const EditableCell = ({
-  title,
-  editable,
-  children,
-  dataIndex,
-  record,
-  handleSave,
-  ...restProps
-}) => {
-  const [editing, setEditing] = useState(false);
-  const inputRef = useRef(null);
-  const form = useContext(EditableContext);
-  useEffect(() => {
-    if (editing) {
-      inputRef.current.focus();
-    }
-  }, [editing]);
-  const toggleEdit = () => {
-    setEditing(!editing);
-    form.setFieldsValue({
-      [dataIndex]: record[dataIndex],
-    });
-  };
-  const save = async () => {
-    try {
-      const values = await form.validateFields();
-      toggleEdit();
-      handleSave({
-        ...record,
-        ...values,
-      });
-    } catch (errInfo) {
-      console.log('Save failed:', errInfo);
-    }
-  };
-  let childNode = children;
-  if (editable) {
-    childNode = editing ? (
-      <Form.Item
-        style={{
-          margin: 0,
-          Width: 600,
-        }}
-        name={dataIndex}
-        rules={[
-          {
-            required: true,
-            message: `${title} is required.`,
-          },
-        ]}
-      >
-        {/* <Input ref={inputRef} onPressEnter={save} onBlur={save} /> */}
-        <Select
-            placeholder="Выберите отдел(группу) в которой числиться пользователь"
-            allowClear
-            ref={inputRef}
-          >
-             <Option key={1} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
-             <Option key={2} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
-            {/* {
-              departments.map((item, index) => (
-                <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
-              ))
-            } */}
-          </Select>
-      </Form.Item>
-    ) : (
-      <div
-        className="editable-cell-value-wrap"
-        style={{
-          paddingRight: 24,
-        }}
-        onClick={toggleEdit}
-      >
-        {children}
-      </div>
-    );
-  }
-  return <td {...restProps}>{childNode}</td>;
-};
+// const EditableCell = ({
+//   title,
+//   editable,
+//   children,
+//   dataIndex,
+//   record,
+//   handleSave,
+//   ...restProps
+// }) => {
+//   const [editing, setEditing] = useState(false);
+//   const inputRef = useRef(null);
+//   const form = useContext(EditableContext);
+//   useEffect(() => {
+//     if (editing) {
+//       inputRef.current.focus();
+//     }
+//   }, [editing]);
+//   const toggleEdit = () => {
+//     setEditing(!editing);
+//     form.setFieldsValue({
+//       [dataIndex]: record[dataIndex],
+//     });
+//   };
+//   const save = async () => {
+//     try {
+//       const values = await form.validateFields();
+//       toggleEdit();
+//       handleSave({
+//         ...record,
+//         ...values,
+//       });
+//     } catch (errInfo) {
+//       console.log('Save failed:', errInfo);
+//     }
+//   };
+//   let childNode = children;
+//   if (editable) {
+//     childNode = editing ? (
+//       <Form.Item
+//         style={{
+//           margin: 0,
+//           Width: 600,
+//         }}
+//         name={dataIndex}
+//         rules={[
+//           {
+//             required: true,
+//             message: `${title} is required.`,
+//           },
+//         ]}
+//       >
+//         {/* <Input ref={inputRef} onPressEnter={save} onBlur={save} /> */}
+//         <Select
+//             placeholder="Выберите отдел(группу) в которой числиться пользователь"
+//             allowClear
+//             ref={inputRef}
+//           >
+//              <Option key={1} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
+//              <Option key={2} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
+//             {/* {
+//               departments.map((item, index) => (
+//                 <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
+//               ))
+//             } */}
+//           </Select>
+//       </Form.Item>
+//     ) : (
+//       <div
+//         className="editable-cell-value-wrap"
+//         style={{
+//           paddingRight: 24,
+//         }}
+//         onClick={toggleEdit}
+//       >
+//         {children}
+//       </div>
+//     );
+//   }
+//   return <td {...restProps}>{childNode}</td>;
+// };
 
 const CreateOrder = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
@@ -133,19 +133,25 @@ const CreateOrder = () => {
       title: 'name',
       dataIndex: 'name',
       width: '15%',
-      editable: true,
+      // editable: true,
     },
     {
       title: 'age',
       dataIndex: 'age',
       width: '15%',
-      editable: true,
+      // editable: true,
     },
     {
       title: 'address',
       dataIndex: 'address',
       width: '15%',
-      editable: true,
+      // editable: true,
+      render: (_, record) => {
+        <>
+          <input>address</input>
+          <p>434234</p>
+        </>
+      }
     },
     {
       title: 'operation',
@@ -153,7 +159,7 @@ const CreateOrder = () => {
       render: (_, record) =>
         dataSource.length >= 1 ? (
           <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
-            <a>Delete</a>
+            <a>Удалить</a>
           </Popconfirm>
         ) : null,
     },
@@ -189,23 +195,23 @@ const CreateOrder = () => {
     setCount(count + 1);
   };
 
-  const handleSave = (row) => {
-    const newData = [...dataSource];
-    const index = newData.findIndex((item) => row.key === item.key);
-    const item = newData[index];
-    newData.splice(index, 1, {
-      ...item,
-      ...row,
-    });
-    setDataSource(newData);
-  };
+  // const handleSave = (row) => {
+  //   const newData = [...dataSource];
+  //   const index = newData.findIndex((item) => row.key === item.key);
+  //   const item = newData[index];
+  //   newData.splice(index, 1, {
+  //     ...item,
+  //     ...row,
+  //   });
+  //   setDataSource(newData);
+  // };
 
-  const components = {
-    body: {
-      row: EditableRow,
-      cell: EditableCell,
-    },
-  };
+  // const components = {
+  //   body: {
+  //     row: EditableRow,
+  //     // cell: EditableCell,
+  //   },
+  // };
 
   const columns = defaultColumns.map((col) => {
     if (!col.editable) {
@@ -218,7 +224,7 @@ const CreateOrder = () => {
         editable: col.editable,
         dataIndex: col.dataIndex,
         title: col.title,
-        handleSave,
+        // handleSave,
       }),
     };
   });
@@ -378,7 +384,7 @@ const CreateOrder = () => {
           Добавить строку
         </Button>
         <Table
-          components={components}
+          // components={components}
           bordered
           rowSelection={rowSelection}
           columns={columns}
