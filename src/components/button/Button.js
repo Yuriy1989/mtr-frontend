@@ -6,6 +6,7 @@ const SubmitButton = ({ form }) => {
 
     // сбор всех values
     const values = Form.useWatch([], form);
+    console.log('values', values);
 
     useEffect(() => {
       form

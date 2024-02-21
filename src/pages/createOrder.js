@@ -108,50 +108,231 @@ const CreateOrder = () => {
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
   const [test, setTest] = useState([]); //test
+  const [count, setCount] = useState(2);
   const [dataSource, setDataSource] = useState([
     {
-      key: '0',
-      name: 'Edward King 0',
-      age: '32',
-      address: 'London, Park Lane no. 0',
-    },
-    {
       key: '1',
-      name: 'Edward King 1',
-      age: '32',
+      codeMTR:
+        <Form.Item
+          name="codeMTR"
+          rules={[
+            {
+              required: true,
+            },
+          ]}
+        >
+          <Input />
+        </Form.Item>,
+      numberPartMTR:
+        <Form.Item
+          name="numberPartMTR"
+          rules={[
+            {
+              required: true,
+            },
+          ]}
+        >
+          <Input />
+        </Form.Item>,
+      nameMTR:
+        <Form.Item
+          name="nameMTR"
+          rules={[
+            {
+              required: true,
+            },
+          ]}
+        >
+          <Input />
+        </Form.Item>,
+      nameActivity:
+        <Form.Item
+          name="nameActivity"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      inventoryNumber:
+        <Form.Item
+          name="inventoryNumber"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Input />
+        </Form.Item>,
+      nameDimension:
+        <Form.Item
+          name="nameDimension"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      amountMTR:
+        <Form.Item
+          name="amountMTR"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Input />
+        </Form.Item>,
+      nameFilial:
+        <Form.Item
+          name="nameFilial"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      nameDelivery:
+        <Form.Item
+          name="nameDelivery"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      note:
+        <Form.Item
+          name="department"
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
       address: 'London, Park Lane no. 1',
     },
   ]);
-  const [count, setCount] = useState(2);
+
   const handleDelete = (key) => {
     const newData = dataSource.filter((item) => item.key !== key);
     setDataSource(newData);
   };
 
+  // const defaultColumns = [
+  //   {
+  //     title: 'name',
+  //     dataIndex: 'name',
+  //     width: '15%',
+  //     // editable: true,
+  //   },
+  //   {
+  //     title: 'age',
+  //     dataIndex: 'age',
+  //     width: '15%',
+  //     // editable: true,
+  //   },
+  //   {
+  //     title: 'address',
+  //     dataIndex: 'address',
+  //     width: '15%',
+  //     // editable: true,
+  //   },
+  //   {
+  //     title: 'operation',
+  //     dataIndex: 'operation',
+  //     render: (_, record) =>
+  //       dataSource.length >= 1 ? (
+  //         <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
+  //           <a>Удалить</a>
+  //         </Popconfirm>
+  //       ) : null,
+  //   },
+  // ];
+
   const defaultColumns = [
     {
-      title: 'name',
-      dataIndex: 'name',
-      width: '15%',
-      // editable: true,
+      title: '№ п/п',
+      dataIndex: 'number',
+      render: (text) => <a>{text}</a>,
     },
     {
-      title: 'age',
-      dataIndex: 'age',
-      width: '15%',
-      // editable: true,
+      title: 'Код МТР',
+      dataIndex: 'codeMTR',
+      render: (text) => <a>{text}</a>,
     },
     {
-      title: 'address',
-      dataIndex: 'address',
-      width: '15%',
-      // editable: true,
-      render: (_, record) => {
-        <>
-          <input>address</input>
-          <p>434234</p>
-        </>
-      }
+      title: 'Номер партии',
+      dataIndex: 'numberPartMTR',
+    },
+    {
+      title: 'Наименование МТР',
+      dataIndex: 'nameMTR',
+    },
+    {
+      title: 'Объект',
+      dataIndex: 'nameActivity',
+    },
+    {
+      title: 'Инвентарный номер объекта',
+      dataIndex: 'inventoryNumber',
+    },
+    {
+      title: 'Единицы измерения',
+      dataIndex: 'nameDimension',
+    },
+    {
+      title: 'Количество',
+      dataIndex: 'amountMTR',
+    },
+    {
+      title: 'Филиал',
+      dataIndex: 'nameFilial',
+    },
+    {
+      title: 'Режим Доставки МТР, условия транспортировки',
+      dataIndex: 'nameDelivery',
+    },
+    {
+      title: 'Примечание',
+      dataIndex: 'note',
     },
     {
       title: 'operation',
@@ -164,47 +345,40 @@ const CreateOrder = () => {
         ) : null,
     },
   ];
-
   const handleAdd = () => {
     const newData = {
       key: count,
       name: `Edward King ${count}`,
       age: <Form.Item
-      name="department"
-      label="Отдел(группа)"
-      rules={[
-        {
-          required: true,
-        },
-      ]}
-    >
-      <Select
-        placeholder="Выберите отдел(группу) в которой числиться пользователь"
-        allowClear
+        name="department"
+        rules={[
+          {
+            required: true,
+          },
+        ]}
       >
-        {/* {
-          departments.map((item, index) => (
-            <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
-          ))
-        } */}
-      </Select>
-    </Form.Item>,
+        <Select
+          allowClear
+        >
+        </Select>
+      </Form.Item>,
       address: `London, Park Lane no. ${count}`,
     };
+    console.log('newData', newData);
     setDataSource([...dataSource, newData]);
     setCount(count + 1);
   };
 
-  // const handleSave = (row) => {
-  //   const newData = [...dataSource];
-  //   const index = newData.findIndex((item) => row.key === item.key);
-  //   const item = newData[index];
-  //   newData.splice(index, 1, {
-  //     ...item,
-  //     ...row,
-  //   });
-  //   setDataSource(newData);
-  // };
+  const handleSave = (row) => {
+    const newData = [...dataSource];
+    const index = newData.findIndex((item) => row.key === item.key);
+    const item = newData[index];
+    newData.splice(index, 1, {
+      ...item,
+      ...row,
+    });
+    setDataSource(newData);
+  };
 
   // const components = {
   //   body: {
@@ -224,63 +398,14 @@ const CreateOrder = () => {
         editable: col.editable,
         dataIndex: col.dataIndex,
         title: col.title,
-        // handleSave,
+        handleSave,
       }),
     };
   });
 
-  // const columns = [
-  //   {
-  //     title: '№ п/п',
-  //     dataIndex: 'number',
-  //     render: (text) => <a>{text}</a>,
-  //   },
-  //   {
-  //     title: 'Код МТР',
-  //     dataIndex: 'codeMTR',
-  //     render: (text) => <a>{text}</a>,
-  //   },
-  //   {
-  //     title: 'Номер партии',
-  //     dataIndex: 'numberPartMTR',
-  //   },
-  //   {
-  //     title: 'Наименование МТР',
-  //     dataIndex: 'nameMTR',
-  //   },
-  //   {
-  //     title: 'Объект',
-  //     dataIndex: 'nameActivity',
-  //   },
-  //   {
-  //     title: 'Инвентарный номер объекта',
-  //     dataIndex: '-----------',
-  //   },
-  //   {
-  //     title: 'Единицы измерения',
-  //     dataIndex: 'nameDimension',
-  //   },
-  //   {
-  //     title: 'Количество',
-  //     dataIndex: 'amountMTR',
-  //   },
-  //   {
-  //     title: 'Филиал',
-  //     dataIndex: 'nameFilial',
-  //   },
-  //   {
-  //     title: 'Режим Доставки МТР, условия транспортировки',
-  //     dataIndex: 'nameDelivery',
-  //   },
-  //   {
-  //     title: 'Примечание',
-  //     dataIndex: 'note',
-  //   },
-  // ];
-
   const createTable = () => {
     const table = [];
-    for(let i=0; i <= 10; i++) {
+    for (let i = 0; i <= 10; i++) {
       table.push({
         key: `${i}`,
         number: 'John Brown',
@@ -296,7 +421,7 @@ const CreateOrder = () => {
         note: 'note',
       });
     }
-   setTest(table)
+    setTest(table)
   }
 
   const rowSelection = {
@@ -327,7 +452,7 @@ const CreateOrder = () => {
           return {
             id: item.id,
             name: item.nameActivity,
-            number: n+1,
+            number: n + 1,
             key: `${uuidv4()}`,
           }
         })
@@ -386,7 +511,7 @@ const CreateOrder = () => {
         <Table
           // components={components}
           bordered
-          rowSelection={rowSelection}
+          // rowSelection={rowSelection}
           columns={columns}
           dataSource={dataSource}
           scroll={{
@@ -402,6 +527,12 @@ const CreateOrder = () => {
               <Button icon={<UploadOutlined />}>Импорт из Excel</Button>
             </Upload>
           </Space>
+        </Form.Item>
+        <Form.Item wrapperCol={{
+          offset: 4,
+          span: 14,
+        }}>
+           <SubmitButton form={formNewString} />
         </Form.Item>
       </Form>
 
