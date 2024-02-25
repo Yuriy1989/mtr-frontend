@@ -3,11 +3,15 @@ import { Divider, Form, Input, Button, Select, Space, Popconfirm, Table, Typogra
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
 import React, { useContext, useRef, useCallback, useEffect, useState } from 'react';
+import {
+  EditOutlined,
+  DeleteOutlined,
+} from '@ant-design/icons';
 import { v4 as uuidv4 } from 'uuid';
 
 const { Option } = Select;
 const { Text } = Typography;
-const EditableContext = React.createContext(null);
+// const EditableContext = React.createContext(null);
 
 // const EditableRow = ({ index, ...props }) => {
 //   const [form] = Form.useForm();
@@ -103,15 +107,15 @@ const EditableContext = React.createContext(null);
 
 const CreateOrder = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
-  const [formNewString] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии новой строки
+  // const [formNewString] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии новой строки
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
-  const [test, setTest] = useState([]); //test
+  // const [test, setTest] = useState([]); //test
   const [count, setCount] = useState(2);
   const [dataSource, setDataSource] = useState([
     {
-      key: '1',
+      key: `${uuidv4()}`,
       codeMTR:
         <Form.Item
           name="codeMTR"
@@ -121,29 +125,30 @@ const CreateOrder = () => {
             },
           ]}
         >
-          <Input />
+          <Input size="small"/>
         </Form.Item>,
+
       numberPartMTR:
         <Form.Item
           name="numberPartMTR"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
         >
-          <Input />
+         <Input size="small"/>
         </Form.Item>,
       nameMTR:
         <Form.Item
           name="nameMTR"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
+          // rules={[
+          //   {
+          //     required: true,
+          //   },
+          // ]}
         >
-          <Input />
+         <Input size="small"/>
         </Form.Item>,
       nameActivity:
         <Form.Item
@@ -154,12 +159,17 @@ const CreateOrder = () => {
           //   },
           // ]}
         >
-          <Select
-            allowClear
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
+              <Select
+      defaultValue="lucy"
+      style={{ width: 120 }}
+
+      options={[
+        { value: 'jack', label: 'Jack' },
+        { value: 'lucy', label: 'Lucy' },
+        { value: 'Yiminghe', label: 'yiminghe' },
+        { value: 'disabled', label: 'Disabled', disabled: true },
+      ]}
+    />
         </Form.Item>,
       inventoryNumber:
         <Form.Item
@@ -170,7 +180,7 @@ const CreateOrder = () => {
           //   },
           // ]}
         >
-          <Input />
+         <Input size="small"/>
         </Form.Item>,
       nameDimension:
         <Form.Item
@@ -197,7 +207,7 @@ const CreateOrder = () => {
           //   },
           // ]}
         >
-          <Input />
+         <Input size="small"/>
         </Form.Item>,
       nameFilial:
         <Form.Item
@@ -234,18 +244,8 @@ const CreateOrder = () => {
       note:
         <Form.Item
           name="department"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
         >
-          <Select
-            allowClear
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
+         <Input size="small"/>
         </Form.Item>,
       address: 'London, Park Lane no. 1',
     },
@@ -256,113 +256,208 @@ const CreateOrder = () => {
     setDataSource(newData);
   };
 
-  // const defaultColumns = [
-  //   {
-  //     title: 'name',
-  //     dataIndex: 'name',
-  //     width: '15%',
-  //     // editable: true,
-  //   },
-  //   {
-  //     title: 'age',
-  //     dataIndex: 'age',
-  //     width: '15%',
-  //     // editable: true,
-  //   },
-  //   {
-  //     title: 'address',
-  //     dataIndex: 'address',
-  //     width: '15%',
-  //     // editable: true,
-  //   },
-  //   {
-  //     title: 'operation',
-  //     dataIndex: 'operation',
-  //     render: (_, record) =>
-  //       dataSource.length >= 1 ? (
-  //         <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
-  //           <a>Удалить</a>
-  //         </Popconfirm>
-  //       ) : null,
-  //   },
-  // ];
-
   const defaultColumns = [
     {
       title: '№ п/п',
       dataIndex: 'number',
+      width: 40,
       render: (text) => <a>{text}</a>,
     },
     {
       title: 'Код МТР',
       dataIndex: 'codeMTR',
+      width: 200,
       render: (text) => <a>{text}</a>,
     },
     {
       title: 'Номер партии',
       dataIndex: 'numberPartMTR',
+      width: 100,
     },
     {
       title: 'Наименование МТР',
       dataIndex: 'nameMTR',
+      width: 100,
     },
     {
       title: 'Объект',
       dataIndex: 'nameActivity',
+      width: 100,
     },
     {
       title: 'Инвентарный номер объекта',
       dataIndex: 'inventoryNumber',
+      width: 100,
     },
     {
       title: 'Единицы измерения',
       dataIndex: 'nameDimension',
+      width: 100,
     },
     {
       title: 'Количество',
       dataIndex: 'amountMTR',
+      width: 100,
     },
     {
       title: 'Филиал',
       dataIndex: 'nameFilial',
+      width: 100,
     },
     {
       title: 'Режим Доставки МТР, условия транспортировки',
       dataIndex: 'nameDelivery',
+      width: 200,
     },
     {
       title: 'Примечание',
       dataIndex: 'note',
+      width: 150,
     },
     {
       title: 'operation',
       dataIndex: 'operation',
+      fixed: 'right',
+      width: 100,
       render: (_, record) =>
         dataSource.length >= 1 ? (
           <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
-            <a>Удалить</a>
+            <a><DeleteOutlined /></a>
           </Popconfirm>
         ) : null,
     },
   ];
+
   const handleAdd = () => {
     const newData = {
-      key: count,
-      name: `Edward King ${count}`,
-      age: <Form.Item
-        name="department"
-        rules={[
-          {
-            required: true,
-          },
-        ]}
-      >
-        <Select
-          allowClear
+      key: `${count}`,
+      codeMTR:
+        <Form.Item
+          name= "codeMTR"
+          rules={[
+            {
+              required: true,
+            },
+          ]}
         >
-        </Select>
-      </Form.Item>,
-      address: `London, Park Lane no. ${count}`,
+         <Input size="small"/>
+        </Form.Item>,
+
+      numberPartMTR:
+        <Form.Item
+          name="numberPartMTR"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+         <Input size="small"/>
+        </Form.Item>,
+      nameMTR:
+        <Form.Item
+          name="nameMTR"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+         <Input size="small"/>
+        </Form.Item>,
+      nameActivity:
+        <Form.Item
+          name="nameActivity"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      inventoryNumber:
+        <Form.Item
+          name="inventoryNumber"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+         <Input size="small"/>
+        </Form.Item>,
+      nameDimension:
+        <Form.Item
+          name="nameDimension"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      amountMTR:
+        <Form.Item
+          name="amountMTR"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+         <Input size="small"/>
+        </Form.Item>,
+      nameFilial:
+        <Form.Item
+          name="nameFilial"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      nameDelivery:
+        <Form.Item
+          name="nameDelivery"
+        // rules={[
+        //   {
+        //     required: true,
+        //   },
+        // ]}
+        >
+          <Select
+            allowClear
+          >
+            <Option key='1' value='123'>123</Option>
+            <Option key='2' value='1235'>1235</Option>
+          </Select>
+        </Form.Item>,
+      note:
+        <Form.Item
+          name="department"
+        >
+         <Input size="small"/>
+        </Form.Item>,
+      address: 'London, Park Lane no. 1',
     };
     console.log('newData', newData);
     setDataSource([...dataSource, newData]);
@@ -403,26 +498,26 @@ const CreateOrder = () => {
     };
   });
 
-  const createTable = () => {
-    const table = [];
-    for (let i = 0; i <= 10; i++) {
-      table.push({
-        key: `${i}`,
-        number: 'John Brown',
-        codeMTR: 32,
-        numberPartMTR: 'New York No.',
-        nameMTR: 'New York No. 1 Lake Park',
-        nameActivity: 'nameActivity',
-        numberActivity: 'numberActivity',
-        nameDimension: 'nameDimension',
-        amountMTR: 'amountMTR',
-        nameFilial: 'nameFilial',
-        nameDelivery: 'nameDelivery',
-        note: 'note',
-      });
-    }
-    setTest(table)
-  }
+  // const createTable = () => {
+  //   const table = [];
+  //   for (let i = 0; i <= 10; i++) {
+  //     table.push({
+  //       key: `${i}`,
+  //       number: 'John Brown',
+  //       codeMTR: 32,
+  //       numberPartMTR: 'New York No.',
+  //       nameMTR: 'New York No. 1 Lake Park',
+  //       nameActivity: 'nameActivity',
+  //       numberActivity: 'numberActivity',
+  //       nameDimension: 'nameDimension',
+  //       amountMTR: 'amountMTR',
+  //       nameFilial: 'nameFilial',
+  //       nameDelivery: 'nameDelivery',
+  //       note: 'note',
+  //     });
+  //   }
+  //   setTest(table)
+  // }
 
   const rowSelection = {
     onChange: (selectedRowKeys, selectedRows) => {
@@ -479,7 +574,7 @@ const CreateOrder = () => {
     getActivities();
     getRegionsAll();
     getStoragesAll();
-    createTable();
+    // createTable();
   }, [])
 
   return (
@@ -511,11 +606,12 @@ const CreateOrder = () => {
         <Table
           // components={components}
           bordered
-          // rowSelection={rowSelection}
+          rowSelection={rowSelection}
           columns={columns}
           dataSource={dataSource}
+          size="small"
           scroll={{
-            x: '80%',
+            x: '100vh',
           }}
         />
         <Form.Item wrapperCol={{
@@ -532,45 +628,9 @@ const CreateOrder = () => {
           offset: 4,
           span: 14,
         }}>
-           <SubmitButton form={formNewString} />
+           <SubmitButton form={form} />
         </Form.Item>
       </Form>
-
-      {/* <Form
-      form={formNewString}
-        name="createDeliverie"
-        labelCol={{
-          span: 40,
-        }}
-        wrapperCol={{
-          span: 14,
-        }}
-
-        style={{
-          maxWidth: 600,
-        }}
-        initialValues={{
-          remember: true,
-        }}
-        autoComplete='off'
-        onFinishFailed={onFinishFailed}
-        onFinish={onFinish}
-      >
-
-        <Form.Item
-          name='nameDelivery'
-          rules={[{ required: true, message: 'Введите название режима доставки' }]}
-        >
-          <Input placeholder='Режим доставки'></Input>
-        </Form.Item>
-
-        <Form.Item wrapperCol={{
-          offset: 4,
-          span: 14,
-        }}>
-           <SubmitButton form={formNewString} />
-        </Form.Item>
-      </Form> */}
     </>
   )
 }
