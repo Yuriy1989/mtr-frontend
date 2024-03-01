@@ -118,7 +118,7 @@ const CreateOrder = () => {
       key: `${uuidv4()}`,
       codeMTR:
         <Form.Item
-          name="codeMTR"
+          // name="codeMTR"
           rules={[
             {
               required: true,
@@ -161,8 +161,8 @@ const CreateOrder = () => {
         >
               <Select
       defaultValue="lucy"
-      style={{ width: 120 }}
-
+      // style={{ width: 280 }}
+      size="small"
       options={[
         { value: 'jack', label: 'Jack' },
         { value: 'lucy', label: 'Lucy' },
@@ -193,6 +193,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -220,6 +221,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -236,6 +238,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -282,7 +285,7 @@ const CreateOrder = () => {
     {
       title: 'Объект',
       dataIndex: 'nameActivity',
-      width: 100,
+      width: 250,
     },
     {
       title: 'Инвентарный номер объекта',
@@ -333,7 +336,7 @@ const CreateOrder = () => {
       key: `${count}`,
       codeMTR:
         <Form.Item
-          name= "codeMTR"
+          // name= "codeMTR"
           rules={[
             {
               required: true,
@@ -376,6 +379,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -403,6 +407,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -430,6 +435,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -446,6 +452,7 @@ const CreateOrder = () => {
         >
           <Select
             allowClear
+            size="small"
           >
             <Option key='1' value='123'>123</Option>
             <Option key='2' value='1235'>1235</Option>
@@ -593,6 +600,7 @@ const CreateOrder = () => {
         autoComplete='off'
         onFinishFailed={onFinishFailed}
         onFinish={onFinish}
+        size='small'
       >
         <Button
           onClick={handleAdd}
