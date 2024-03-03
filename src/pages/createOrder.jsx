@@ -1,646 +1,346 @@
-import { UploadOutlined } from '@ant-design/icons';
-import { Divider, Form, Input, Button, Select, Space, Popconfirm, Table, Typography, Upload } from 'antd';
-import SubmitButton from '../components/button/Button';
-import { api } from '../utils/ApiDirectories'
-import React, { useContext, useRef, useCallback, useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  EditOutlined,
-  DeleteOutlined,
-} from '@ant-design/icons';
-import { v4 as uuidv4 } from 'uuid';
+  MaterialReactTable,
+  // createRow,
+  useMaterialReactTable,
+} from 'material-react-table';
+import {
+  Box,
+  Button,
+  CircularProgress,
+  IconButton,
+  Tooltip,
+  Typography,
+} from '@mui/material';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { fakeData, usStates } from './makeData';
+import DeleteIcon from '@mui/icons-material/Delete';
 
-const { Option } = Select;
-const { Text } = Typography;
-// const EditableContext = React.createContext(null);
+const Example = () => {
+  const [validationErrors, setValidationErrors] = useState({});
+  //keep track of rows that have been edited
+  const [editedUsers, setEditedUsers] = useState({});
 
-// const EditableRow = ({ index, ...props }) => {
-//   const [form] = Form.useForm();
-//   return (
-//     <Form form={form} component={false}>
-//       <EditableContext.Provider value={form}>
-//         <tr {...props} />
-//       </EditableContext.Provider>
-//     </Form>
-//   );
-// };
+  const columns = useMemo(
+    () => [
+      {
+        accessorKey: 'id',
+        header: 'Id',
+        enableEditing: false,
+        size: 90,
+      },
+      {
+        accessorKey: 'firstName',
+        header: 'First Name',
+        muiEditTextFieldProps: ({ cell, row }) => ({
+          type: 'text',
+          required: true,
+          error: !!validationErrors?.[cell.id],
+          helperText: validationErrors?.[cell.id],
+          //store edited user in state to be saved later
+          onBlur: (event) => {
+            const validationError = !validateRequired(event.currentTarget.value)
+              ? 'Required'
+              : undefined;
+            setValidationErrors({
+              ...validationErrors,
+              [cell.id]: validationError,
+            });
+            setEditedUsers({ ...editedUsers, [row.id]: row.original });
+          },
+        }),
+      },
+      {
+        accessorKey: 'lastName',
+        header: 'Last Name',
+        muiEditTextFieldProps: ({ cell, row }) => ({
+          type: 'text',
+          required: true,
+          error: !!validationErrors?.[cell.id],
+          helperText: validationErrors?.[cell.id],
+          //store edited user in state to be saved later
+          onBlur: (event) => {
+            const validationError = !validateRequired(event.currentTarget.value)
+              ? 'Required'
+              : undefined;
+            setValidationErrors({
+              ...validationErrors,
+              [cell.id]: validationError,
+            });
+            setEditedUsers({ ...editedUsers, [row.id]: row.original });
+          },
+        }),
+      },
+      {
+        accessorKey: 'email',
+        header: 'Email',
+        muiEditTextFieldProps: ({ cell, row }) => ({
+          type: 'email',
+          required: true,
+          error: !!validationErrors?.[cell.id],
+          helperText: validationErrors?.[cell.id],
+          //store edited user in state to be saved later
+          // onBlur: (event) => {
+          //   const validationError = !validateEmail(event.currentTarget.value)
+          //     ? 'Incorrect Email Format'
+          //     : undefined;
+          //   setValidationErrors({
+          //     ...validationErrors,
+          //     [cell.id]: validationError,
+          //   });
+          //   setEditedUsers({ ...editedUsers, [row.id]: row.original });
+          // },
+        }),
+      },
+      {
+        accessorKey: 'state',
+        header: 'State',
+        editVariant: 'select',
+        editSelectOptions: usStates,
+        muiEditTextFieldProps: ({ row }) => ({
+          select: true,
+          error: !!validationErrors?.state,
+          helperText: validationErrors?.state,
+          onChange: (event) =>
+            setEditedUsers({
+              ...editedUsers,
+              [row.id]: { ...row.original, state: event.target.value },
+            }),
+        }),
+      },
+    ],
+    [editedUsers, validationErrors],
+  );
 
-// const EditableCell = ({
-//   title,
-//   editable,
-//   children,
-//   dataIndex,
-//   record,
-//   handleSave,
-//   ...restProps
-// }) => {
-//   const [editing, setEditing] = useState(false);
-//   const inputRef = useRef(null);
-//   const form = useContext(EditableContext);
-//   useEffect(() => {
-//     if (editing) {
-//       inputRef.current.focus();
-//     }
-//   }, [editing]);
-//   const toggleEdit = () => {
-//     setEditing(!editing);
-//     form.setFieldsValue({
-//       [dataIndex]: record[dataIndex],
-//     });
-//   };
-//   const save = async () => {
-//     try {
-//       const values = await form.validateFields();
-//       toggleEdit();
-//       handleSave({
-//         ...record,
-//         ...values,
-//       });
-//     } catch (errInfo) {
-//       console.log('Save failed:', errInfo);
-//     }
-//   };
-//   let childNode = children;
-//   if (editable) {
-//     childNode = editing ? (
-//       <Form.Item
-//         style={{
-//           margin: 0,
-//           Width: 600,
-//         }}
-//         name={dataIndex}
-//         rules={[
-//           {
-//             required: true,
-//             message: `${title} is required.`,
-//           },
-//         ]}
-//       >
-//         {/* <Input ref={inputRef} onPressEnter={save} onBlur={save} /> */}
-//         <Select
-//             placeholder="Выберите отдел(группу) в которой числиться пользователь"
-//             allowClear
-//             ref={inputRef}
-//           >
-//              <Option key={1} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
-//              <Option key={2} value='{`${item?.id}`}'>'item?.nameDepartment'</Option>
-//             {/* {
-//               departments.map((item, index) => (
-//                 <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
-//               ))
-//             } */}
-//           </Select>
-//       </Form.Item>
-//     ) : (
-//       <div
-//         className="editable-cell-value-wrap"
-//         style={{
-//           paddingRight: 24,
-//         }}
-//         onClick={toggleEdit}
-//       >
-//         {children}
-//       </div>
-//     );
-//   }
-//   return <td {...restProps}>{childNode}</td>;
-// };
+  //call CREATE hook
+  const { mutateAsync: createUser, isPending: isCreatingUser } =
+    useCreateUser();
+  //call READ hook
+  const {
+    data: fetchedUsers = [],
+    isError: isLoadingUsersError,
+    isFetching: isFetchingUsers,
+    isLoading: isLoadingUsers,
+  } = useGetUsers();
+  //call UPDATE hook
+  const { mutateAsync: updateUsers, isPending: isUpdatingUsers } =
+    useUpdateUsers();
+  //call DELETE hook
+  const { mutateAsync: deleteUser, isPending: isDeletingUser } =
+    useDeleteUser();
 
-const CreateOrder = () => {
-  const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
-  // const [formNewString] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии новой строки
-  const [dataActivities, setDataActivities] = useState([]); //объекты
-  const [regions, setRegions] = useState([]); //регионы
-  const [storages, setStorages] = useState([]); //склады
-  // const [test, setTest] = useState([]); //test
-  const [count, setCount] = useState(2);
-  const [dataSource, setDataSource] = useState([
-    {
-      key: `${uuidv4()}`,
-      codeMTR:
-        <Form.Item
-          // name="codeMTR"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-        >
-          <Input size="small"/>
-        </Form.Item>,
-
-      numberPartMTR:
-        <Form.Item
-          name="numberPartMTR"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameMTR:
-        <Form.Item
-          name="nameMTR"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameActivity:
-        <Form.Item
-          name="nameActivity"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-              <Select
-      defaultValue="lucy"
-      // style={{ width: 280 }}
-      size="small"
-      options={[
-        { value: 'jack', label: 'Jack' },
-        { value: 'lucy', label: 'Lucy' },
-        { value: 'Yiminghe', label: 'yiminghe' },
-        { value: 'disabled', label: 'Disabled', disabled: true },
-      ]}
-    />
-        </Form.Item>,
-      inventoryNumber:
-        <Form.Item
-          name="inventoryNumber"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameDimension:
-        <Form.Item
-          name="nameDimension"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      amountMTR:
-        <Form.Item
-          name="amountMTR"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameFilial:
-        <Form.Item
-          name="nameFilial"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      nameDelivery:
-        <Form.Item
-          name="nameDelivery"
-          // rules={[
-          //   {
-          //     required: true,
-          //   },
-          // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      note:
-        <Form.Item
-          name="department"
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      address: 'London, Park Lane no. 1',
-    },
-  ]);
-
-  const handleDelete = (key) => {
-    const newData = dataSource.filter((item) => item.key !== key);
-    setDataSource(newData);
+  //CREATE action
+  const handleCreateUser = async ({ values, table }) => {
+    // const newValidationErrors = validateUser(values);
+    // if (Object.values(newValidationErrors).some((error) => error)) {
+    //   setValidationErrors(newValidationErrors);
+    //   return;
+    // }
+    setValidationErrors({});
+    await createUser(values);
+    table.setCreatingRow(null); //exit creating mode
   };
 
-  const defaultColumns = [
-    {
-      title: '№ п/п',
-      dataIndex: 'number',
-      width: 40,
-      render: (text) => <a>{text}</a>,
-    },
-    {
-      title: 'Код МТР',
-      dataIndex: 'codeMTR',
-      width: 200,
-      render: (text) => <a>{text}</a>,
-    },
-    {
-      title: 'Номер партии',
-      dataIndex: 'numberPartMTR',
-      width: 100,
-    },
-    {
-      title: 'Наименование МТР',
-      dataIndex: 'nameMTR',
-      width: 100,
-    },
-    {
-      title: 'Объект',
-      dataIndex: 'nameActivity',
-      width: 250,
-    },
-    {
-      title: 'Инвентарный номер объекта',
-      dataIndex: 'inventoryNumber',
-      width: 100,
-    },
-    {
-      title: 'Единицы измерения',
-      dataIndex: 'nameDimension',
-      width: 100,
-    },
-    {
-      title: 'Количество',
-      dataIndex: 'amountMTR',
-      width: 100,
-    },
-    {
-      title: 'Филиал',
-      dataIndex: 'nameFilial',
-      width: 100,
-    },
-    {
-      title: 'Режим Доставки МТР, условия транспортировки',
-      dataIndex: 'nameDelivery',
-      width: 200,
-    },
-    {
-      title: 'Примечание',
-      dataIndex: 'note',
-      width: 150,
-    },
-    {
-      title: 'operation',
-      dataIndex: 'operation',
-      fixed: 'right',
-      width: 100,
-      render: (_, record) =>
-        dataSource.length >= 1 ? (
-          <Popconfirm title="Sure to delete?" onConfirm={() => handleDelete(record.key)}>
-            <a><DeleteOutlined /></a>
-          </Popconfirm>
-        ) : null,
-    },
-  ];
-
-  const handleAdd = () => {
-    const newData = {
-      key: `${count}`,
-      codeMTR:
-        <Form.Item
-          // name= "codeMTR"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-
-      numberPartMTR:
-        <Form.Item
-          name="numberPartMTR"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameMTR:
-        <Form.Item
-          name="nameMTR"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameActivity:
-        <Form.Item
-          name="nameActivity"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      inventoryNumber:
-        <Form.Item
-          name="inventoryNumber"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameDimension:
-        <Form.Item
-          name="nameDimension"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      amountMTR:
-        <Form.Item
-          name="amountMTR"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      nameFilial:
-        <Form.Item
-          name="nameFilial"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      nameDelivery:
-        <Form.Item
-          name="nameDelivery"
-        // rules={[
-        //   {
-        //     required: true,
-        //   },
-        // ]}
-        >
-          <Select
-            allowClear
-            size="small"
-          >
-            <Option key='1' value='123'>123</Option>
-            <Option key='2' value='1235'>1235</Option>
-          </Select>
-        </Form.Item>,
-      note:
-        <Form.Item
-          name="department"
-        >
-         <Input size="small"/>
-        </Form.Item>,
-      address: 'London, Park Lane no. 1',
-    };
-    console.log('newData', newData);
-    setDataSource([...dataSource, newData]);
-    setCount(count + 1);
+  //UPDATE action
+  const handleSaveUsers = async () => {
+    if (Object.values(validationErrors).some((error) => !!error)) return;
+    console.log(Object.values(editedUsers));
+    await updateUsers(Object.values(editedUsers));
+    setEditedUsers({});
   };
 
-  const handleSave = (row) => {
-    const newData = [...dataSource];
-    const index = newData.findIndex((item) => row.key === item.key);
-    const item = newData[index];
-    newData.splice(index, 1, {
-      ...item,
-      ...row,
-    });
-    setDataSource(newData);
-  };
-
-  // const components = {
-  //   body: {
-  //     row: EditableRow,
-  //     // cell: EditableCell,
-  //   },
-  // };
-
-  const columns = defaultColumns.map((col) => {
-    if (!col.editable) {
-      return col;
+  //DELETE action
+  const openDeleteConfirmModal = (row) => {
+    if (window.confirm('Are you sure you want to delete this user?')) {
+      deleteUser(row.original.id);
     }
-    return {
-      ...col,
-      onCell: (record) => ({
-        record,
-        editable: col.editable,
-        dataIndex: col.dataIndex,
-        title: col.title,
-        handleSave,
-      }),
-    };
+  };
+
+  const table = useMaterialReactTable({
+    columns,
+    data: fetchedUsers,
+    createDisplayMode: 'row', // ('modal', and 'custom' are also available)
+    editDisplayMode: 'table', // ('modal', 'row', 'cell', and 'custom' are also
+    enableEditing: true,
+    enableRowActions: true,
+    positionActionsColumn: 'last',
+    getRowId: (row) => row.id,
+    muiToolbarAlertBannerProps: isLoadingUsersError
+      ? {
+          color: 'error',
+          children: 'Error loading data',
+        }
+      : undefined,
+    muiTableContainerProps: {
+      sx: {
+        minHeight: '500px',
+      },
+    },
+    onCreatingRowCancel: () => setValidationErrors({}),
+    onCreatingRowSave: handleCreateUser,
+    renderRowActions: ({ row }) => (
+      <Box sx={{ display: 'flex', gap: '1rem' }}>
+        <Tooltip title="Delete">
+          <IconButton color="error" onClick={() => openDeleteConfirmModal(row)}>
+            <DeleteIcon />
+          </IconButton>
+        </Tooltip>
+      </Box>
+    ),
+    renderBottomToolbarCustomActions: () => (
+      <Box sx={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+        <Button
+          color="success"
+          variant="contained"
+          onClick={handleSaveUsers}
+          disabled={
+            Object.keys(editedUsers).length === 0 ||
+            Object.values(validationErrors).some((error) => !!error)
+          }
+        >
+          {isUpdatingUsers ? <CircularProgress size={25} /> : 'Сохранить'}
+        </Button>
+        {Object.values(validationErrors).some((error) => !!error) && (
+          <Typography color="error">Fix errors before submitting</Typography>
+        )}
+      </Box>
+    ),
+    renderTopToolbarCustomActions: ({ table }) => (
+      <Button
+        variant="contained"
+        onClick={() => {
+          table.setCreatingRow(true); //simplest way to open the create row modal with no default values
+          //or you can pass in a row object to set default values with the `createRow` helper function
+          // table.setCreatingRow(
+          //   createRow(table, {
+          //     //optionally pass in default values for the new row, useful for nested data or other complex scenarios
+          //   }),
+          // );
+        }}
+      >
+        Create New User
+      </Button>
+    ),
+    state: {
+      isLoading: isLoadingUsers,
+      isSaving: isCreatingUser || isUpdatingUsers || isDeletingUser,
+      showAlertBanner: isLoadingUsersError,
+      showProgressBars: isFetchingUsers,
+    },
   });
 
-  // const createTable = () => {
-  //   const table = [];
-  //   for (let i = 0; i <= 10; i++) {
-  //     table.push({
-  //       key: `${i}`,
-  //       number: 'John Brown',
-  //       codeMTR: 32,
-  //       numberPartMTR: 'New York No.',
-  //       nameMTR: 'New York No. 1 Lake Park',
-  //       nameActivity: 'nameActivity',
-  //       numberActivity: 'numberActivity',
-  //       nameDimension: 'nameDimension',
-  //       amountMTR: 'amountMTR',
-  //       nameFilial: 'nameFilial',
-  //       nameDelivery: 'nameDelivery',
-  //       note: 'note',
-  //     });
-  //   }
-  //   setTest(table)
-  // }
+  return <MaterialReactTable table={table} />;
+};
 
-  const rowSelection = {
-    onChange: (selectedRowKeys, selectedRows) => {
-      console.log(`selectedRowKeys: ${selectedRowKeys}`, 'selectedRows: ', selectedRows);
-    }
-  };
-
-  // вывод ошибок в консоль в случае пустых input,
-  // но тут кнопка не активна пока не будет заполнены все input
-  const onFinishFailed = (errorInfo) => {
-    console.error('Failed', errorInfo);
-  }
-
-  // запрос к бекенду для добавления нового объекта
-  const onFinish = useCallback((values) => {
-    api.createActivitie(values)
-      .then(res => {
-        getActivities();
-      })
-  }, []);
-
-  // запрос на бекенд для выгрузки всех режимов доставки из БД
-  const getActivities = () => {
-    api.getActivitiesAll()
-      .then(res => {
-        const formattedActivities = res.map((item, n) => {
-          return {
-            id: item.id,
-            name: item.nameActivity,
-            number: n + 1,
-            key: `${uuidv4()}`,
-          }
-        })
-        setDataActivities(formattedActivities);
-      })
-      .catch((err) => console.log(err));
-  }
-
-  const getRegionsAll = () => {
-    api.getRegionsAll()
-      .then(res => {
-        setRegions(res)
-      })
-  }
-
-  const getStoragesAll = () => {
-    api.getStoragesAll()
-      .then(res => {
-        setStorages(res)
-      })
-  }
-
-  useEffect(() => {
-    getActivities();
-    getRegionsAll();
-    getStoragesAll();
-    // createTable();
-  }, [])
-
-  return (
-    <>
-      <Divider orientation="left">
-        <Text>Распоряжение от </Text>
-        <Text type="success">createDate № 123 </Text>
-        <Text> в </Text>
-        <Text type="success">regions</Text>
-        <Text> со </Text>
-        <Text type="success">storage</Text>
-      </Divider>
-      <Form
-        form={form}
-        name="createOrder"
-        autoComplete='off'
-        onFinishFailed={onFinishFailed}
-        onFinish={onFinish}
-        size='small'
-      >
-        <Button
-          onClick={handleAdd}
-          type="primary"
-          style={{
-            marginBottom: 16,
-          }}
-        >
-          Добавить строку
-        </Button>
-        <Table
-          // components={components}
-          bordered
-          rowSelection={rowSelection}
-          columns={columns}
-          dataSource={dataSource}
-          size="small"
-          scroll={{
-            x: '100vh',
-          }}
-        />
-        <Form.Item wrapperCol={{
-          offset: 1,
-        }}>
-          <Space>
-            <Button type="primary">Сохранить</Button>
-            <Upload>
-              <Button icon={<UploadOutlined />}>Импорт из Excel</Button>
-            </Upload>
-          </Space>
-        </Form.Item>
-        <Form.Item wrapperCol={{
-          offset: 4,
-          span: 14,
-        }}>
-           <SubmitButton form={form} />
-        </Form.Item>
-      </Form>
-    </>
-  )
+//CREATE hook (post new user to api)
+function useCreateUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (user) => {
+      //send api update request here
+      await new Promise((resolve) => setTimeout(resolve, 1000)); //fake api call
+      return Promise.resolve();
+    },
+    //client side optimistic update
+    onMutate: (newUserInfo) => {
+      queryClient.setQueryData(['users'], (prevUsers) => [
+        ...prevUsers,
+        {
+          ...newUserInfo,
+          id: (Math.random() + 1).toString(36).substring(7),
+        },
+      ]);
+    },
+    // onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }), //refetch users after mutation, disabled for demo
+  });
 }
 
-export default CreateOrder;
+//READ hook (get users from api)
+function useGetUsers() {
+  return useQuery({
+    queryKey: ['users'],
+    queryFn: async () => {
+      //send api request here
+      await new Promise((resolve) => setTimeout(resolve, 1000)); //fake api call
+      return Promise.resolve(fakeData);
+    },
+    refetchOnWindowFocus: false,
+  });
+}
+
+//UPDATE hook (put user in api)
+function useUpdateUsers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (users) => {
+      //send api update request here
+      await new Promise((resolve) => setTimeout(resolve, 1000)); //fake api call
+      return Promise.resolve();
+    },
+    //client side optimistic update
+    onMutate: (newUsers) => {
+      queryClient.setQueryData(['users'], (prevUsers) =>
+        prevUsers?.map((user) => {
+          const newUser = newUsers.find((u) => u.id === user.id);
+          return newUser ? newUser : user;
+        }),
+      );
+    },
+    // onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }), //refetch users after mutation, disabled for demo
+  });
+}
+
+//DELETE hook (delete user in api)
+function useDeleteUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId) => {
+      //send api update request here
+      await new Promise((resolve) => setTimeout(resolve, 1000)); //fake api call
+      return Promise.resolve();
+    },
+    //client side optimistic update
+    onMutate: (userId) => {
+      queryClient.setQueryData(['users'], (prevUsers) =>
+        prevUsers?.filter((user) => user.id !== userId),
+      );
+    },
+    // onSettled: () => queryClient.invalidateQueries({ queryKey: ['users'] }), //refetch users after mutation, disabled for demo
+  });
+}
+
+const queryClient = new QueryClient();
+
+const ExampleWithProviders = () => (
+  //Put this with your other react-query providers near root of your app
+  <QueryClientProvider client={queryClient}>
+    <Example />
+  </QueryClientProvider>
+);
+
+export default ExampleWithProviders;
+
+const validateRequired = (value) => !!value.length;
+// const validateEmail = (email) =>
+//   !!email.length &&
+//   email
+//     .toLowerCase()
+//     .match(
+//       /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/,
+//     );
+
+// function validateUser(user) {
+//   return {
+//     firstName: !validateRequired(user.firstName)
+//       ? 'First Name is Required'
+//       : '',
+//     lastName: !validateRequired(user.lastName) ? 'Last Name is Required' : '',
+//     email: !validateEmail(user.email) ? 'Incorrect Email Format' : '',
+//   };
+// }
