@@ -1,13 +1,17 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   MaterialReactTable,
   useMaterialReactTable,
 } from 'material-react-table';
+import Button from '@mui/material/Button';
+import { MRT_Localization_RU } from 'material-react-table/locales/ru';
 import { data } from './makeData';
 
-const Example = () => {
+const CreateOrder = () => {
+
+  const [tableData, setTableData] = useState(data)
+
   const columns = useMemo(
-    //column definitions...
     () => [
       {
         accessorKey: 'firstName',
@@ -31,7 +35,6 @@ const Example = () => {
       },
     ],
     [],
-    //end
   );
 
   const table = useMaterialReactTable({
@@ -40,6 +43,7 @@ const Example = () => {
     // enableBottomToolbar: false, //пагинация
     enableRowSelection: true,     //чекбоксы строк
     enableTopToolbar: false,      //убрать тулбар сверху
+    enableColumnActions: false,   //доп кнопки над колонками
     // enableStickyHeader: true,
     // enableStickyFooter: true,
     // enablePagination: false,
@@ -55,7 +59,62 @@ const Example = () => {
     // },
   });
 
-  return <MaterialReactTable table={table} enableTopToolbar={false}/>;
+  const handleSaveRow = ({
+    exitEditingMode,
+    row,
+    values
+  }) => {
+    tableData[row.index] = values;
+
+    setTableData([...tableData]);
+    exitEditingMode();
+  };
+
+  return (
+    <MaterialReactTable
+      columns={[
+        {
+          accessorKey: 'firstName',
+          header: 'First Name'
+        }, {
+          accessorKey: 'lastName',
+          header: 'Last Name'
+        }, {
+          accessorKey: 'email',
+          header: 'Email'
+        }, {
+          accessorKey: 'city',
+          header: 'City'
+        }]}
+      createDisplayMode="row"
+      data={tableData}
+      editDisplayMode="row"
+      enableEditing
+      onCreatingRowSave={() => {console.log('23424')}} //написать функцию добавления строки
+      onEditingRowSave={handleSaveRow}
+      positionCreatingRow="top"
+      renderTopToolbarCustomActions={({ table }) => (
+        <Button onClick={() => table.setCreatingRow(true)}>Add</Button>
+      )}
+      enableRowNumbers
+      enableRowSelection
+      // enableTopToolbar={false}
+      enableDensityToggle={false} 
+      enableColumnActions={false}
+      localization={MRT_Localization_RU}
+      enableColumnPinning
+      initialState={{
+        columnPinning: {
+          right: ['actions']
+        },
+        density: 'compact',
+        pagination: {
+          pageIndex: 0,
+          pageSize: 25
+        }
+      }}
+    />
+  );
 };
 
-export default Example;
+export default CreateOrder;
