@@ -1,16 +1,24 @@
 import { useMemo, useState } from 'react';
+import { MRT_Localization_RU } from 'material-react-table/locales/ru';
+import ShareIcon from '@mui/icons-material/Share';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
+import DeleteIcon from '@mui/icons-material/Delete';
 import {
   MaterialReactTable,
   useMaterialReactTable,
 } from 'material-react-table';
 import Button from '@mui/material/Button';
-import { MRT_Localization_RU } from 'material-react-table/locales/ru';
+import MuiMenuItem from '@mui/material/MenuItem';
+import { styled } from '@mui/material/styles';
 import { data } from './makeData';
 
 const CreateOrder = () => {
 
   const [tableData, setTableData] = useState(data)
-
+  const MenuItem = styled(MuiMenuItem)({
+    display: 'flex',
+    gap: '0.75rem',
+  });
   const columns = useMemo(
     () => [
       {
@@ -65,10 +73,17 @@ const CreateOrder = () => {
     values
   }) => {
     tableData[row.index] = values;
-
     setTableData([...tableData]);
     exitEditingMode();
   };
+
+  // const handleSaveRow = ({
+  //   row,
+  //   values
+  // }) => {
+  //   tableData[row.index] = values;
+  //   setTableData([...tableData]);
+  // };
 
   return (
     <MaterialReactTable
@@ -83,26 +98,47 @@ const CreateOrder = () => {
           accessorKey: 'email',
           header: 'Email'
         }, {
-          accessorKey: 'city',
-          header: 'City'
-        }]}
+          accessorKey: 'state',
+          editSelectOptions: [
+            {
+              label: 'AL',
+              value: 'Alabama'
+            },
+            {
+              label: 'AK',
+              value: 'Alaska'
+            },
+            {
+              label: 'AS',
+              value: 'American Samoa'
+            }
+          ],
+          editVariant: 'select',
+          header: 'State'
+        },
+      ]}
       createDisplayMode="row"
       data={tableData}
       editDisplayMode="row"
       enableEditing
+      enableColumnPinning
+      enableRowNumbers      //автоматическая нумерация строк
+      enableRowSelection    //чекбоксы для строк
+      enableRowActions      //баннер для чекбоксов внизу
+      positionActionsColumn="last"
+      positionToolbarAlertBanner="bottom"
+      muiEditTextFieldProps={{variant: 'outlined'}}
       onCreatingRowSave={() => {console.log('23424')}} //написать функцию добавления строки
       onEditingRowSave={handleSaveRow}
       positionCreatingRow="top"
       renderTopToolbarCustomActions={({ table }) => (
         <Button onClick={() => table.setCreatingRow(true)}>Add</Button>
       )}
-      enableRowNumbers
-      enableRowSelection
       // enableTopToolbar={false}
-      enableDensityToggle={false} 
+      enableDensityToggle={false}
       enableColumnActions={false}
+      enableSorting={false} //отключение сортировки по столбцам
       localization={MRT_Localization_RU}
-      enableColumnPinning
       initialState={{
         columnPinning: {
           right: ['actions']
@@ -110,9 +146,29 @@ const CreateOrder = () => {
         density: 'compact',
         pagination: {
           pageIndex: 0,
-          pageSize: 25
-        }
+          pageSize: 10
+        },
+        showGlobalFilter: true
       }}
+      renderRowActionMenuItems={({
+        closeMenu,
+        row
+      }) => [<MenuItem key={1} onClick={() => {
+        console.info('View Profile', row);
+        closeMenu();
+      }}>
+              <AccountCircleIcon /> View Profile
+            </MenuItem>, <MenuItem key={2} onClick={() => {
+        console.info('Remove', row);
+        closeMenu();
+      }}>
+              <DeleteIcon /> Remove
+            </MenuItem>, <MenuItem key={3} onClick={() => {
+        console.info('Share', row);
+        closeMenu();
+      }}>
+              <ShareIcon /> Share
+            </MenuItem>]}
     />
   );
 };
