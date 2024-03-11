@@ -125,6 +125,7 @@ const CreateOrder = () => {
       enableRowNumbers      //автоматическая нумерация строк
       enableRowSelection    //чекбоксы для строк
       enableRowActions      //баннер для чекбоксов внизу
+      enableStickyHeader    //закрепить шапку
       positionActionsColumn="last"
       positionToolbarAlertBanner="bottom"
       muiEditTextFieldProps={{variant: 'outlined'}}
@@ -143,6 +144,7 @@ const CreateOrder = () => {
         columnPinning: {
           right: ['actions']
         },
+        RowNumbers:{ size: 1500} ,
         density: 'compact',
         pagination: {
           pageIndex: 0,
