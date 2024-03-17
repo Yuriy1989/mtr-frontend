@@ -77,13 +77,15 @@ const CreateOrder = () => {
     exitEditingMode();
   };
 
-  // const handleSaveRow = ({
-  //   row,
-  //   values
-  // }) => {
-  //   tableData[row.index] = values;
-  //   setTableData([...tableData]);
-  // };
+  const handleSaveNewRow = ({
+    row,
+    values
+  }) => {
+    console.log('values = ', values );
+    console.log('row = ', row );
+    // tableData[row.index] = values;
+    // setTableData([...tableData]);
+  };
 
   return (
     <MaterialReactTable
@@ -129,7 +131,7 @@ const CreateOrder = () => {
       positionActionsColumn="last"
       positionToolbarAlertBanner="bottom"
       muiEditTextFieldProps={{variant: 'outlined'}}
-      onCreatingRowSave={() => {console.log('23424')}} //написать функцию добавления строки
+      onCreatingRowSave={handleSaveNewRow} //написать функцию добавления строки
       onEditingRowSave={handleSaveRow}
       positionCreatingRow="top"
       renderTopToolbarCustomActions={({ table }) => (
