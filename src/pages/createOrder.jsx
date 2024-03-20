@@ -78,11 +78,13 @@ const CreateOrder = () => {
   };
 
   const handleSaveNewRow = ({
+    // exitEditingMode,
     row,
     values
   }) => {
     console.log('values = ', values );
     console.log('row = ', row );
+    // exitEditingMode();
     // tableData[row.index] = values;
     // setTableData([...tableData]);
   };
@@ -131,11 +133,11 @@ const CreateOrder = () => {
       positionActionsColumn="last"
       positionToolbarAlertBanner="bottom"
       muiEditTextFieldProps={{variant: 'outlined'}}
-      onCreatingRowSave={handleSaveNewRow} //написать функцию добавления строки
-      onEditingRowSave={handleSaveRow}
+      onCreatingRowSave={handleSaveNewRow} // функцию добавления строки
+      onEditingRowSave={handleSaveRow}    // функцию редактирования строки
       positionCreatingRow="top"
       renderTopToolbarCustomActions={({ table }) => (
-        <Button onClick={() => table.setCreatingRow(true)}>Add</Button>
+        <Button onClick={() => table.setCreatingRow(true)}>Добавить</Button>
       )}
       // enableTopToolbar={false}
       enableDensityToggle={false}
@@ -144,7 +146,7 @@ const CreateOrder = () => {
       localization={MRT_Localization_RU}
       initialState={{
         columnPinning: {
-          right: ['actions']
+          right: ['Операции']
         },
         RowNumbers:{ size: 1500} ,
         density: 'compact',
@@ -163,10 +165,10 @@ const CreateOrder = () => {
       }}>
               <AccountCircleIcon /> View Profile
             </MenuItem>, <MenuItem key={2} onClick={() => {
-        console.info('Remove', row);
+        console.info('Удалить', row);
         closeMenu();
       }}>
-              <DeleteIcon /> Remove
+              <DeleteIcon /> Удалить
             </MenuItem>, <MenuItem key={3} onClick={() => {
         console.info('Share', row);
         closeMenu();
