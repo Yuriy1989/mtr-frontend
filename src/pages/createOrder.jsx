@@ -89,6 +89,11 @@ const CreateOrder = () => {
     // setTableData([...tableData]);
   };
 
+  const deleteRow = (row) => {
+    const result = tableData.filter((item, index) => index !== Number(row.id));
+    setTableData([...result]);
+  }
+
   return (
     <MaterialReactTable
       columns={[
@@ -166,6 +171,7 @@ const CreateOrder = () => {
               <AccountCircleIcon /> View Profile
             </MenuItem>, <MenuItem key={2} onClick={() => {
         console.info('Удалить', row);
+        deleteRow(row);
         closeMenu();
       }}>
               <DeleteIcon /> Удалить
