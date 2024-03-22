@@ -19,53 +19,6 @@ const CreateOrder = () => {
     display: 'flex',
     gap: '0.75rem',
   });
-  const columns = useMemo(
-    () => [
-      {
-        accessorKey: 'firstName',
-        header: 'First Name',
-        footer: 'First Name',
-      },
-      {
-        accessorKey: 'lastName',
-        header: 'Last Name',
-        footer: 'Last Name',
-      },
-      {
-        accessorKey: 'email',
-        header: 'Email',
-        footer: 'Email',
-      },
-      {
-        accessorKey: 'city',
-        header: 'City',
-        footer: 'City',
-      },
-    ],
-    [],
-  );
-
-  const table = useMaterialReactTable({
-    columns,
-    data,
-    // enableBottomToolbar: false, //пагинация
-    enableRowSelection: true,     //чекбоксы строк
-    enableTopToolbar: false,      //убрать тулбар сверху
-    enableColumnActions: false,   //доп кнопки над колонками
-    // enableStickyHeader: true,
-    // enableStickyFooter: true,
-    // enablePagination: false,
-    // enableColumnActions: false,
-    // muiTableContainerProps: { sx: { maxHeight: '400px' } },
-    // muiTableBodyCellProps: {
-    //   sx: (theme) => ({
-    //     backgroundColor:
-    //       theme.palette.mode === 'dark'
-    //         ? theme.palette.grey[900]
-    //         : theme.palette.grey[50],
-    //   }),
-    // },
-  });
 
   const handleSaveRow = ({
     exitEditingMode,
@@ -78,15 +31,17 @@ const CreateOrder = () => {
   };
 
   const handleSaveNewRow = ({
-    // exitEditingMode,
+    table,
     row,
     values
   }) => {
-    console.log('values = ', values );
-    console.log('row = ', row );
-    // exitEditingMode();
-    // tableData[row.index] = values;
-    // setTableData([...tableData]);
+    console.log('values = ', values);
+    console.log('row = ', row);
+    console.log('tableData', tableData);
+    const result = [values, ...tableData];
+    console.log('result', result);
+    setTableData([...result]);
+    table.setCreatingRow(null);
   };
 
   const deleteRow = (row) => {
@@ -137,7 +92,7 @@ const CreateOrder = () => {
       enableStickyHeader    //закрепить шапку
       positionActionsColumn="last"
       positionToolbarAlertBanner="bottom"
-      muiEditTextFieldProps={{variant: 'outlined'}}
+      muiEditTextFieldProps={{ variant: 'outlined' }}
       onCreatingRowSave={handleSaveNewRow} // функцию добавления строки
       onEditingRowSave={handleSaveRow}    // функцию редактирования строки
       positionCreatingRow="top"
@@ -153,7 +108,7 @@ const CreateOrder = () => {
         columnPinning: {
           right: ['Операции']
         },
-        RowNumbers:{ size: 1500} ,
+        RowNumbers: { size: 1500 },
         density: 'compact',
         pagination: {
           pageIndex: 0,
@@ -164,23 +119,14 @@ const CreateOrder = () => {
       renderRowActionMenuItems={({
         closeMenu,
         row
-      }) => [<MenuItem key={1} onClick={() => {
-        console.info('View Profile', row);
-        closeMenu();
-      }}>
-              <AccountCircleIcon /> View Profile
-            </MenuItem>, <MenuItem key={2} onClick={() => {
+      }) => [
+      <MenuItem key={1} onClick={() => {
         console.info('Удалить', row);
         deleteRow(row);
         closeMenu();
       }}>
-              <DeleteIcon /> Удалить
-            </MenuItem>, <MenuItem key={3} onClick={() => {
-        console.info('Share', row);
-        closeMenu();
-      }}>
-              <ShareIcon /> Share
-            </MenuItem>]}
+        <DeleteIcon /> Удалить
+      </MenuItem>]}
     />
   );
 };
