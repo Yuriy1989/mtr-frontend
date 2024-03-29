@@ -1,15 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
-import ShareIcon from '@mui/icons-material/Share';
-import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import DeleteIcon from '@mui/icons-material/Delete';
 import {
   MaterialReactTable,
-  useMaterialReactTable,
 } from 'material-react-table';
 import Button from '@mui/material/Button';
 import MuiMenuItem from '@mui/material/MenuItem';
 import { styled } from '@mui/material/styles';
+import Box from '@mui/material/Box';
 import { data } from './makeData';
 
 const CreateOrder = () => {
@@ -35,11 +33,7 @@ const CreateOrder = () => {
     row,
     values
   }) => {
-    console.log('values = ', values);
-    console.log('row = ', row);
-    console.log('tableData', tableData);
     const result = [values, ...tableData];
-    console.log('result', result);
     setTableData([...result]);
     table.setCreatingRow(null);
   };
@@ -127,6 +121,26 @@ const CreateOrder = () => {
       }}>
         <DeleteIcon /> Удалить
       </MenuItem>]}
+      renderToolbarAlertBannerContent={() =>
+        <Box sx={{
+          display: 'flex',
+          gap: '6px'
+        }}>
+          <Button color="error" variant="contained">
+            Удалить выбранные строки
+          </Button>
+        </Box>
+      }
+      muiTableProps={{
+        sx: {
+          caption: {
+            captionSide: 'top'
+          }
+        }
+      }}
+      renderCaption={() =>
+        <a>Сохранить</a>
+      } 
     />
   );
 };
