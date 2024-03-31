@@ -1,6 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { read, utils, writeFile } from 'xlsx';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
 import DeleteIcon from '@mui/icons-material/Delete';
+import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import FileUploadIcon from '@mui/icons-material/FileUpload';
+import AddIcon from '@mui/icons-material/Add';
+import SaveIcon from '@mui/icons-material/Save';
 import {
   MaterialReactTable,
 } from 'material-react-table';
@@ -8,15 +13,25 @@ import Button from '@mui/material/Button';
 import MuiMenuItem from '@mui/material/MenuItem';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
+import { v4 as uuidv4 } from 'uuid';
 import { data } from './makeData';
+import { api } from '../utils/ApiDirectories'
 
 const CreateOrder = () => {
-
-  const [tableData, setTableData] = useState(data)
+  const [dataActivities, setDataActivities] = useState([]); //объекты
+  const [deliveries, setDeliveries] = useState([]); //режимы доставки
+  const [filials, setFilials] = useState([]); //филиалы
+  const [dimensions, setDimensions] = useState([]); //единицы измерений
+  const [fileName, setFileName] = useState() //файл импорта
+  const [tableData, setTableData] = useState([]) //даттые из таблицы
   const MenuItem = styled(MuiMenuItem)({
     display: 'flex',
     gap: '0.75rem',
   });
+
+  const handleSave = () => {
+    console.log('tableData', tableData);
+  };
 
   const handleSaveRow = ({
     exitEditingMode,
@@ -30,7 +45,6 @@ const CreateOrder = () => {
 
   const handleSaveNewRow = ({
     table,
-    row,
     values
   }) => {
     const result = [values, ...tableData];
@@ -43,36 +57,145 @@ const CreateOrder = () => {
     setTableData([...result]);
   }
 
+  const deleteSelectedRow = (row) => {
+    console.log("Доработать удаление выбранных строк", row);
+    const result = tableData.filter((item, index) => index !== Number(row.id));
+    setTableData([...result]);
+  }
+
+  const handleExportData = () => {
+    const headings = [[
+      'id',
+      'name',
+      'date'
+    ]];
+
+    const wb = utils.book_new();
+    const ws = utils.json_to_sheet([]);
+    utils.sheet_add_aoa(ws, headings);
+    utils.sheet_add_json(ws, tableData, { origin: 'A1', skipHeader: false });
+    utils.book_append_sheet(wb, ws, 'Report');
+    writeFile(wb, 'Report.xlsx');
+  }
+
+  const handleImportData = async (e) => {
+    const file = e.target.files[0];
+    setFileName(file.name);
+    const data = await file.arrayBuffer();
+    const wb = read(data, { cellText: false, cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const jsonData = utils.sheet_to_json(ws, { raw: false, sheetRows: 9 });
+    // const jsonData = utils.sheet_to_json(ws, {dateNF: 'dd"/"mm"/"yyyy', raw: false}); //преобразование вида даты
+    // jsonData.sort((a, b) => new Date(a['Дата регистрации']) - new Date(b['Дата регистрации'])); //сортировка по дате
+    console.log(jsonData);
+    setTableData(jsonData);
+  }
+
+  // запрос на бекенд для выгрузки всех режимов доставки из БД
+  const getActivities = () => {
+    api.getActivitiesAll()
+      .then(res => {
+        const formattedDate = res.map((item, index) => {
+          return {
+            label: item.nameActivity,
+            value: item.nameActivity,
+          }
+        })
+        setDataActivities(formattedDate);
+      })
+      .catch((err) => console.log(err));
+  }
+
+  const getDeliveriesAll = () => {
+    api.getDeliveriesAll()
+      .then(res => {
+        const formattedDate = res.map((item, index) => {
+          return {
+            label: item.nameDelivery,
+            value: item.nameDelivery,
+          }
+        })
+        setDeliveries(formattedDate)
+      })
+      .catch((err) => console.log(err));
+  }
+
+  const getFilialsAll = () => {
+    api.getFilialsAll()
+      .then(res => {
+        const formattedDate = res.map((item, index) => {
+          return {
+            label: item.nameFilial,
+            value: item.nameFilial,
+          }
+        })
+        setFilials(formattedDate)
+      })
+      .catch((err) => console.log(err));
+  }
+
+  const getDimensionsAll = () => {
+    api.getDimensionsAll()
+      .then(res => {
+        const formattedDate = res.map((item, index) => {
+          return {
+            label: item.nameDimension,
+            value: item.nameDimension,
+          }
+        })
+        setDimensions(formattedDate)
+      })
+      .catch((err) => console.log(err));
+  }
+
+  useEffect(() => {
+    getActivities();
+    getDeliveriesAll();
+    getFilialsAll();
+    getDimensionsAll();
+  }, [])
+
   return (
     <MaterialReactTable
       columns={[
         {
-          accessorKey: 'firstName',
-          header: 'First Name'
+          accessorKey: 'codeMTR',
+          header: 'Код МТР'
         }, {
-          accessorKey: 'lastName',
-          header: 'Last Name'
+          accessorKey: 'numberPartMTR',
+          header: 'Номер партии'
         }, {
-          accessorKey: 'email',
-          header: 'Email'
+          accessorKey: 'nameMTR',
+          header: 'Наименование МТР'
         }, {
-          accessorKey: 'state',
-          editSelectOptions: [
-            {
-              label: 'AL',
-              value: 'Alabama'
-            },
-            {
-              label: 'AK',
-              value: 'Alaska'
-            },
-            {
-              label: 'AS',
-              value: 'American Samoa'
-            }
-          ],
+          accessorKey: 'nameActivity',
+          editSelectOptions: dataActivities,
           editVariant: 'select',
-          header: 'State'
+          header: 'Объект'
+        }, {
+          accessorKey: 'inventoryNumber',
+          header: 'Инвентарный номер объекта'
+        }, {
+          accessorKey: 'nameDimension',
+          editSelectOptions: dimensions,
+          editVariant: 'select',
+          header: 'Ед.изм.'
+        }, {
+          accessorKey: 'amountMTR',
+          header: 'Кол-во'
+        }, {
+          accessorKey: 'nameFilial',
+          editSelectOptions: filials,
+          editVariant: 'select',
+          header: 'Филиал'
+        }, {
+          accessorKey: 'nameDelivery',
+          editSelectOptions: deliveries,
+          editVariant: 'select',
+          header: 'Режим доставки МТР'
+        }, {
+          accessorKey: 'note',
+          header: 'Примечание'
         },
       ]}
       createDisplayMode="row"
@@ -91,7 +214,21 @@ const CreateOrder = () => {
       onEditingRowSave={handleSaveRow}    // функцию редактирования строки
       positionCreatingRow="top"
       renderTopToolbarCustomActions={({ table }) => (
-        <Button onClick={() => table.setCreatingRow(true)}>Добавить</Button>
+        <>
+          <Box
+            sx={{
+              display: 'flex',
+              gap: '16px',
+              padding: '8px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <Button onClick={handleExportData} startIcon={<FileDownloadIcon />}>Экспорт в Excel</Button>
+            <Button startIcon={<FileUploadIcon />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
+            <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
+            <Button onClick={() => table.setCreatingRow(true)} startIcon={<AddIcon />}>Добавить строку</Button>
+          </Box>
+        </>
       )}
       // enableTopToolbar={false}
       enableDensityToggle={false}
@@ -114,19 +251,19 @@ const CreateOrder = () => {
         closeMenu,
         row
       }) => [
-      <MenuItem key={1} onClick={() => {
-        console.info('Удалить', row);
-        deleteRow(row);
-        closeMenu();
-      }}>
-        <DeleteIcon /> Удалить
-      </MenuItem>]}
+          <MenuItem key={1} onClick={() => {
+            console.info('Удалить', row);
+            deleteRow(row);
+            closeMenu();
+          }}>
+            <DeleteIcon /> Удалить
+          </MenuItem>]}
       renderToolbarAlertBannerContent={() =>
         <Box sx={{
           display: 'flex',
           gap: '6px'
         }}>
-          <Button color="error" variant="contained">
+          <Button color="error" variant="contained" onClick={deleteSelectedRow}>
             Удалить выбранные строки
           </Button>
         </Box>
@@ -139,8 +276,8 @@ const CreateOrder = () => {
         }
       }}
       renderCaption={() =>
-        <a>Сохранить</a>
-      } 
+        <Button color="success" onClick={handleSave} startIcon={<SaveIcon />}>Сохранить</Button>
+      }
     />
   );
 };
