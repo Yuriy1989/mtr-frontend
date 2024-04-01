@@ -24,6 +24,7 @@ const CreateOrder = () => {
   const [dimensions, setDimensions] = useState([]); //единицы измерений
   const [fileName, setFileName] = useState() //файл импорта
   const [tableData, setTableData] = useState([]) //даттые из таблицы
+  const [load, setLoad] = useState(false);
   const MenuItem = styled(MuiMenuItem)({
     display: 'flex',
     gap: '0.75rem',
@@ -79,6 +80,7 @@ const CreateOrder = () => {
   }
 
   const handleImportData = async (e) => {
+    setLoad(true);
     const file = e.target.files[0];
     setFileName(file.name);
     const data = await file.arrayBuffer();
@@ -88,7 +90,26 @@ const CreateOrder = () => {
     // const jsonData = utils.sheet_to_json(ws, {dateNF: 'dd"/"mm"/"yyyy', raw: false}); //преобразование вида даты
     // jsonData.sort((a, b) => new Date(a['Дата регистрации']) - new Date(b['Дата регистрации'])); //сортировка по дате
     console.log(jsonData);
-    setTableData(jsonData);
+    let filterData = [];
+    for(let i = 7; i <= jsonData.length; i++) {
+      let data = {
+        codeMTR: jsonData[i]?.codeMTR,
+        numberPartMTR: jsonData[i]?.numberPart,
+        nameMTR: jsonData[i]?.nameMTR,
+        nameActivity: jsonData[i]?.ukObjectMTR,
+        inventoryNumber: jsonData[i]?.numberObjectMTR,
+        nameDimension: jsonData[i]?.sizeMTR,
+        amountMTR: jsonData[i]?.sumMTR,
+        nameFilial: jsonData[i]?.filialMTR,
+        nameDelivery: jsonData[i]?.deliveryMTR,
+        note: jsonData[i]?.note,
+      }
+      console.log(data);
+      filterData.push(data);
+    }
+    console.log(filterData);
+    setTableData(filterData);
+    setLoad(false);
   }
 
   // запрос на бекенд для выгрузки всех режимов доставки из БД
@@ -156,129 +177,133 @@ const CreateOrder = () => {
   }, [])
 
   return (
-    <MaterialReactTable
-      columns={[
-        {
-          accessorKey: 'codeMTR',
-          header: 'Код МТР'
-        }, {
-          accessorKey: 'numberPartMTR',
-          header: 'Номер партии'
-        }, {
-          accessorKey: 'nameMTR',
-          header: 'Наименование МТР'
-        }, {
-          accessorKey: 'nameActivity',
-          editSelectOptions: dataActivities,
-          editVariant: 'select',
-          header: 'Объект'
-        }, {
-          accessorKey: 'inventoryNumber',
-          header: 'Инвентарный номер объекта'
-        }, {
-          accessorKey: 'nameDimension',
-          editSelectOptions: dimensions,
-          editVariant: 'select',
-          header: 'Ед.изм.'
-        }, {
-          accessorKey: 'amountMTR',
-          header: 'Кол-во'
-        }, {
-          accessorKey: 'nameFilial',
-          editSelectOptions: filials,
-          editVariant: 'select',
-          header: 'Филиал'
-        }, {
-          accessorKey: 'nameDelivery',
-          editSelectOptions: deliveries,
-          editVariant: 'select',
-          header: 'Режим доставки МТР'
-        }, {
-          accessorKey: 'note',
-          header: 'Примечание'
-        },
-      ]}
-      createDisplayMode="row"
-      data={tableData}
-      editDisplayMode="row"
-      enableEditing
-      enableColumnPinning
-      enableRowNumbers      //автоматическая нумерация строк
-      enableRowSelection    //чекбоксы для строк
-      enableRowActions      //баннер для чекбоксов внизу
-      enableStickyHeader    //закрепить шапку
-      positionActionsColumn="last"
-      positionToolbarAlertBanner="bottom"
-      muiEditTextFieldProps={{ variant: 'outlined' }}
-      onCreatingRowSave={handleSaveNewRow} // функцию добавления строки
-      onEditingRowSave={handleSaveRow}    // функцию редактирования строки
-      positionCreatingRow="top"
-      renderTopToolbarCustomActions={({ table }) => (
-        <>
-          <Box
-            sx={{
+    <>
+      {load ? "загрузка" :
+        <MaterialReactTable
+          columns={[
+            {
+              accessorKey: 'codeMTR',
+              header: 'Код МТР'
+            }, {
+              accessorKey: 'numberPartMTR',
+              header: 'Номер партии'
+            }, {
+              accessorKey: 'nameMTR',
+              header: 'Наименование МТР'
+            }, {
+              accessorKey: 'nameActivity',
+              editSelectOptions: dataActivities,
+              editVariant: 'select',
+              header: 'Объект'
+            }, {
+              accessorKey: 'inventoryNumber',
+              header: 'Инвентарный номер объекта'
+            }, {
+              accessorKey: 'nameDimension',
+              editSelectOptions: dimensions,
+              editVariant: 'select',
+              header: 'Ед.изм.'
+            }, {
+              accessorKey: 'amountMTR',
+              header: 'Кол-во'
+            }, {
+              accessorKey: 'nameFilial',
+              editSelectOptions: filials,
+              editVariant: 'select',
+              header: 'Филиал'
+            }, {
+              accessorKey: 'nameDelivery',
+              editSelectOptions: deliveries,
+              editVariant: 'select',
+              header: 'Режим доставки МТР'
+            }, {
+              accessorKey: 'note',
+              header: 'Примечание'
+            },
+          ]}
+          createDisplayMode="row"
+          data={tableData}
+          editDisplayMode="row"
+          enableEditing
+          enableColumnPinning
+          enableRowNumbers      //автоматическая нумерация строк
+          enableRowSelection    //чекбоксы для строк
+          enableRowActions      //баннер для чекбоксов внизу
+          enableStickyHeader    //закрепить шапку
+          positionActionsColumn="last"
+          positionToolbarAlertBanner="bottom"
+          muiEditTextFieldProps={{ variant: 'outlined' }}
+          onCreatingRowSave={handleSaveNewRow} // функцию добавления строки
+          onEditingRowSave={handleSaveRow}    // функцию редактирования строки
+          positionCreatingRow="top"
+          renderTopToolbarCustomActions={({ table }) => (
+            <>
+              <Box
+                sx={{
+                  display: 'flex',
+                  gap: '16px',
+                  padding: '8px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <Button onClick={handleExportData} startIcon={<FileDownloadIcon />}>Экспорт в Excel</Button>
+                <Button startIcon={<FileUploadIcon />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
+                <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
+                <Button onClick={() => table.setCreatingRow(true)} startIcon={<AddIcon />}>Добавить строку</Button>
+              </Box>
+            </>
+          )}
+          // enableTopToolbar={false}
+          enableDensityToggle={false}
+          enableColumnActions={false}
+          enableSorting={false} //отключение сортировки по столбцам
+          localization={MRT_Localization_RU}
+          initialState={{
+            columnPinning: {
+              right: ['Операции']
+            },
+            RowNumbers: { size: 1500 },
+            density: 'compact',
+            pagination: {
+              pageIndex: 0,
+              pageSize: 10
+            },
+            showGlobalFilter: true
+          }}
+          renderRowActionMenuItems={({
+            closeMenu,
+            row
+          }) => [
+              <MenuItem key={1} onClick={() => {
+                console.info('Удалить', row);
+                deleteRow(row);
+                closeMenu();
+              }}>
+                <DeleteIcon /> Удалить
+              </MenuItem>]}
+          renderToolbarAlertBannerContent={() =>
+            <Box sx={{
               display: 'flex',
-              gap: '16px',
-              padding: '8px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <Button onClick={handleExportData} startIcon={<FileDownloadIcon />}>Экспорт в Excel</Button>
-            <Button startIcon={<FileUploadIcon />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
-            <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
-            <Button onClick={() => table.setCreatingRow(true)} startIcon={<AddIcon />}>Добавить строку</Button>
-          </Box>
-        </>
-      )}
-      // enableTopToolbar={false}
-      enableDensityToggle={false}
-      enableColumnActions={false}
-      enableSorting={false} //отключение сортировки по столбцам
-      localization={MRT_Localization_RU}
-      initialState={{
-        columnPinning: {
-          right: ['Операции']
-        },
-        RowNumbers: { size: 1500 },
-        density: 'compact',
-        pagination: {
-          pageIndex: 0,
-          pageSize: 10
-        },
-        showGlobalFilter: true
-      }}
-      renderRowActionMenuItems={({
-        closeMenu,
-        row
-      }) => [
-          <MenuItem key={1} onClick={() => {
-            console.info('Удалить', row);
-            deleteRow(row);
-            closeMenu();
-          }}>
-            <DeleteIcon /> Удалить
-          </MenuItem>]}
-      renderToolbarAlertBannerContent={() =>
-        <Box sx={{
-          display: 'flex',
-          gap: '6px'
-        }}>
-          <Button color="error" variant="contained" onClick={deleteSelectedRow}>
-            Удалить выбранные строки
-          </Button>
-        </Box>
-      }
-      muiTableProps={{
-        sx: {
-          caption: {
-            captionSide: 'top'
+              gap: '6px'
+            }}>
+              <Button color="error" variant="contained" onClick={deleteSelectedRow}>
+                Удалить выбранные строки
+              </Button>
+            </Box>
           }
-        }
-      }}
-      renderCaption={() =>
-        <Button color="success" onClick={handleSave} startIcon={<SaveIcon />}>Сохранить</Button>
+          muiTableProps={{
+            sx: {
+              caption: {
+                captionSide: 'top'
+              }
+            }
+          }}
+          renderCaption={() =>
+            <Button color="success" onClick={handleSave} startIcon={<SaveIcon />}>Сохранить</Button>
+          }
+        />
       }
-    />
+    </>
   );
 };
 
