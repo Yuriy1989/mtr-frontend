@@ -1,3 +1,4 @@
+import React from 'react';
 import { useEffect, useState } from 'react';
 import { read, utils, writeFile } from 'xlsx';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
@@ -9,7 +10,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import {
   MaterialReactTable,
 } from 'material-react-table';
-import Button from '@mui/material/Button';
+// import Button from '@mui/material/Button';
 import MuiMenuItem from '@mui/material/MenuItem';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
@@ -18,8 +19,18 @@ import { v4 as uuidv4 } from 'uuid';
 import { data } from './makeData';
 import { api } from '../utils/ApiDirectories'
 import { Layers } from '@mui/icons-material';
+import { Button } from "antd";
 import { menu_CreateOrders } from '../constants/menu';
 const { Header, Content, Footer } = Layout;
+
+const menu = menu_CreateOrders.map((item, index) => {
+  const key = String(index + 1); //index верхнего меню
+  return {
+    key: key,
+    icon: React.createElement(item.icon), //иконка верхнего меню
+    label: item.nameMenu
+  };
+})
 
 const CreateOrder = () => {
   const [dataActivities, setDataActivities] = useState([]); //объекты
@@ -37,11 +48,6 @@ const CreateOrder = () => {
   const handleSave = () => {
     console.log('tableData', tableData);
   };
-
-  const items = new Array(15).fill(null).map((_, index) => ({
-    key: index + 1,
-    label: `nav ${index + 1}`,
-  }));
 
   const handleSaveRow = ({
     exitEditingMode,
@@ -113,7 +119,6 @@ const CreateOrder = () => {
         nameDelivery: jsonData[i]?.deliveryMTR,
         note: jsonData[i]?.note,
       }
-      console.log(data);
       filterData.push(data);
     }
     console.log(filterData);
@@ -185,6 +190,8 @@ const CreateOrder = () => {
     getDimensionsAll();
   }, [])
 
+  console.log(menu_CreateOrders);
+
   return (
     <>
       <Layout>
@@ -195,16 +202,18 @@ const CreateOrder = () => {
           }}
         >
           <div className="demo-logo" />
-          <Menu
+          <Button
+           type="dashed">Dashed Button</Button>
+          {/* <Menu
             theme="dark"
             mode="horizontal"
-            defaultSelectedKeys={['2']}
-            items={menu_CreateOrders}
+            // defaultSelectedKeys={['2']}
+            items={menu}
             style={{
               flex: 1,
               minWidth: 0,
             }}
-          />
+          /> */}
         </Header>
         {load ? "загрузка" :
           <MaterialReactTable

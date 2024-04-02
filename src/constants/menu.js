@@ -21,16 +21,14 @@ const menuLevel_2_Orders = [
 
 export const menu_CreateOrders = [
   {
-      'name': 'Выход',
+      'icon': FileDoneOutlined,
+      'nameMenu': 'Выход',
       'url':'/'
   },
   {
-      'name': 'Просмотр',
+      'icon': FileDoneOutlined,
+      'nameMenu': 'Просмотр',
       'url':'/showOrders'
-  },
-  {
-      'name': 'Печать',
-      'url':'/users'
   },
 ];
 
