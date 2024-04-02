@@ -18,6 +18,22 @@ const menuLevel_2_Orders = [
         'url':'/users'
     },
 ];
+
+export const menu_CreateOrders = [
+  {
+      'name': 'Выход',
+      'url':'/'
+  },
+  {
+      'name': 'Просмотр',
+      'url':'/showOrders'
+  },
+  {
+      'name': 'Печать',
+      'url':'/users'
+  },
+];
+
 const menuLevel_2_Apllication = [
   {
       'name': 'Создать',
