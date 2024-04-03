@@ -4,6 +4,7 @@ import { read, utils, writeFile } from 'xlsx';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
 import DeleteIcon from '@mui/icons-material/Delete';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
+import { DownloadOutlined, FileExcelOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import AddIcon from '@mui/icons-material/Add';
 import SaveIcon from '@mui/icons-material/Save';
@@ -14,25 +15,17 @@ import {
 import MuiMenuItem from '@mui/material/MenuItem';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
-import { Breadcrumb, Layout, Menu, theme } from 'antd';
 import { v4 as uuidv4 } from 'uuid';
 import { data } from './makeData';
 import { api } from '../utils/ApiDirectories'
-import { Layers } from '@mui/icons-material';
-import { Button } from "antd";
+import { Button, Modal, Spin, Layout } from "antd";
 import { menu_CreateOrders } from '../constants/menu';
+import { useNavigate } from 'react-router-dom';
 const { Header, Content, Footer } = Layout;
 
-const menu = menu_CreateOrders.map((item, index) => {
-  const key = String(index + 1); //index верхнего меню
-  return {
-    key: key,
-    icon: React.createElement(item.icon), //иконка верхнего меню
-    label: item.nameMenu
-  };
-})
-
 const CreateOrder = () => {
+  const navigate = useNavigate();
+  const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [deliveries, setDeliveries] = useState([]); //режимы доставки
   const [filials, setFilials] = useState([]); //филиалы
@@ -44,6 +37,7 @@ const CreateOrder = () => {
     display: 'flex',
     gap: '0.75rem',
   });
+  const year = new Date();
 
   const handleSave = () => {
     console.log('tableData', tableData);
@@ -192,6 +186,19 @@ const CreateOrder = () => {
 
   console.log(menu_CreateOrders);
 
+  function goBack() {
+    setIsModalOpen(false);
+    navigate(-1);
+  }
+
+  const showModal = () => {
+    setIsModalOpen(true);
+  };
+
+  const handleCancel = () => {
+    setIsModalOpen(false);
+  };
+
   return (
     <>
       <Layout>
@@ -201,21 +208,11 @@ const CreateOrder = () => {
             alignItems: 'center',
           }}
         >
-          <div className="demo-logo" />
-          <Button
-           type="dashed">Dashed Button</Button>
-          {/* <Menu
-            theme="dark"
-            mode="horizontal"
-            // defaultSelectedKeys={['2']}
-            items={menu}
-            style={{
-              flex: 1,
-              minWidth: 0,
-            }}
-          /> */}
+          <Button type="primary" onClick={ showModal } >Выход</Button>
         </Header>
-        {load ? "загрузка" :
+        {load ?
+          <Spin spinning={load} fullscreen />
+          :
           <MaterialReactTable
             columns={[
               {
@@ -283,10 +280,10 @@ const CreateOrder = () => {
                     flexWrap: 'wrap',
                   }}
                 >
-                  <Button onClick={handleExportData} startIcon={<FileDownloadIcon />}>Экспорт в Excel</Button>
-                  <Button startIcon={<FileUploadIcon />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
+                  <Button onClick={handleExportData} icon={<FileExcelOutlined />}>Выгрузить в Excel</Button>
+                  <Button icon={<DownloadOutlined />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
                   <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
-                  <Button onClick={() => table.setCreatingRow(true)} startIcon={<AddIcon />}>Добавить строку</Button>
+                  <Button onClick={() => table.setCreatingRow(true)} icon={<PlusOutlined />}>Добавить строку</Button>
                 </Box>
               </>
             )}
@@ -336,10 +333,31 @@ const CreateOrder = () => {
               }
             }}
             renderCaption={() =>
-              <Button color="success" onClick={handleSave} startIcon={<SaveIcon />}>Сохранить</Button>
+              <>
+                <Button color="success" onClick={handleSave} icon={<SaveOutlined />}>Сохранить</Button>
+                {fileName && <span>&nbsp;{fileName } загружен</span>}
+              </>
             }
           />
         }
+        <Footer style={{ textAlign: 'center' }}>
+          © {year.getFullYear()}
+        </Footer>
+        <Modal
+          open={ isModalOpen }
+          title="Выход"
+          onOk={ goBack }
+          onCancel={ handleCancel }
+          footer={(_, { OkBtn, CancelBtn }) => (
+            <>
+              <Button onClick={ handleSave }>Сохранить</Button>
+              <CancelBtn />
+              <OkBtn />
+            </>
+          )}
+        >
+          <p>Необходимо сохранить Распоряжение?</p>
+        </Modal>
       </Layout>
     </>
   );
