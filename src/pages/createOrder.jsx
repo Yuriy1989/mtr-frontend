@@ -1,4 +1,3 @@
-import React from 'react';
 import { useEffect, useState } from 'react';
 import { read, utils, writeFile } from 'xlsx';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';

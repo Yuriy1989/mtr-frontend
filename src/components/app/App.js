@@ -14,6 +14,7 @@ import CreateOrder from '../../pages/createOrder';
 import Application from '../../pages/application'
 import ShowOrders from '../../pages/showOrders'
 import LayoutMain from '../../components/layout/layout';
+import NotFound from '../../pages/not-found';
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
         <Route path='/login' element={<Login />} />
         <Route path='/Application' element={<Application />} />
         <Route path='/createOrder' element={<CreateOrder />} />
+        <Route path='*' element={<NotFound />}></Route>
       </Routes>
     </>
   );
