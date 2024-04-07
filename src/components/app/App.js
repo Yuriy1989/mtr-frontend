@@ -32,11 +32,13 @@ function App() {
           <Route path='/activities' element={<Activities />} />
           <Route path='/order' element={<Order />} />
           <Route path='/showOrders' element={<ShowOrders />} />
-          {/* <Route path='/Apllication' element={<Application />} /> */}
+
+
         </Route>
         <Route path='/login' element={<Login />} />
         <Route path='/Application' element={<Application />} />
         <Route path='/createOrder' element={<CreateOrder />} />
+        <Route path="/order/:idOrder" element={<CreateOrder />}/>
         <Route path='*' element={<NotFound />}></Route>
       </Routes>
     </>

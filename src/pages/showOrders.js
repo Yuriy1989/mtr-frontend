@@ -1,12 +1,8 @@
-import { Divider, Form, Input, Select, Space, Table, Tag } from 'antd';
-import SubmitButton from '../components/button/Button';
-import { api } from '../utils/ApiDirectories'
+import { Divider, Form, Space, Table } from 'antd';
 import { v4 as uuidv4 } from 'uuid';
 import { api as apiOrder } from '../utils/ApiOrders'
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-
-const { Option } = Select;
+import { NavLink, useNavigate } from 'react-router-dom';
 
 const ShowOrders = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
@@ -54,15 +50,15 @@ const ShowOrders = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <a>Просмотр {record.name}</a>
-          <a>Удалить</a>
-          <a>Распечатать</a>
+          <NavLink to={`/order/${record.idOrder}`}>Просмотр {record.idOrder}</NavLink>
+          <NavLink to={`/order/${record.idOrder}`}>Удалить</NavLink>
+          <NavLink to={`/order/${record.idOrder}`}>Распечатать</NavLink>
         </Space>
       ),
     },
   ];
 
-  // вывод ошибок в консоль в случае пустых input,
+  // вывод ошибок в консоль в случае пустых input ,
   // но тут кнопка не активна пока не будет заполнены все input
   const onFinishFailed = (errorInfo) => {
     console.error('Failed', errorInfo);
@@ -82,10 +78,11 @@ const ShowOrders = () => {
     apiOrder.getOrders()
       .then(res => {
         console.log('res', res);
-        const formattedOrders = res.map((item, n) => {
+        const formattedOrders = res.map((item) => {
           var date = new Date(item.createdAt);
           return {
             id: item.id,
+            idOrder: item.id,
             key: uuidv4(),
             numberOrder: `от ${date.toLocaleDateString()} № ${item.id}`,
             author: `${item.user.firstName} ${item.user.lastName} ${item.user.surname}`,

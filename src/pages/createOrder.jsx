@@ -2,28 +2,21 @@ import { useEffect, useState } from 'react';
 import { read, utils, writeFile } from 'xlsx';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
 import DeleteIcon from '@mui/icons-material/Delete';
-import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { DownloadOutlined, FileExcelOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
-import FileUploadIcon from '@mui/icons-material/FileUpload';
-import AddIcon from '@mui/icons-material/Add';
-import SaveIcon from '@mui/icons-material/Save';
-import {
-  MaterialReactTable,
-} from 'material-react-table';
-// import Button from '@mui/material/Button';
+import { MaterialReactTable } from 'material-react-table';
 import MuiMenuItem from '@mui/material/MenuItem';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
-import { v4 as uuidv4 } from 'uuid';
-import { data } from './makeData';
 import { api } from '../utils/ApiDirectories'
 import { Button, Modal, Spin, Layout } from "antd";
 import { menu_CreateOrders } from '../constants/menu';
-import { useNavigate } from 'react-router-dom';
-const { Header, Content, Footer } = Layout;
+import { useNavigate, useParams } from 'react-router-dom';
+const { Header, Footer } = Layout;
 
 const CreateOrder = () => {
   const navigate = useNavigate();
+  const { idOrder } = useParams();
+  // const [idOrder, setOdOrder] = useState();
   const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
   const [dataActivities, setDataActivities] = useState([]); //объекты
   const [deliveries, setDeliveries] = useState([]); //режимы доставки
@@ -97,7 +90,6 @@ const CreateOrder = () => {
     const jsonData = utils.sheet_to_json(ws, { raw: false, sheetRows: 9 });
     // const jsonData = utils.sheet_to_json(ws, {dateNF: 'dd"/"mm"/"yyyy', raw: false}); //преобразование вида даты
     // jsonData.sort((a, b) => new Date(a['Дата регистрации']) - new Date(b['Дата регистрации'])); //сортировка по дате
-    console.log(jsonData);
     let filterData = [];
     for (let i = 7; i <= jsonData.length; i++) {
       let data = {
@@ -114,7 +106,6 @@ const CreateOrder = () => {
       }
       filterData.push(data);
     }
-    console.log(filterData);
     setTableData(filterData);
     setLoad(false);
   }
@@ -176,15 +167,6 @@ const CreateOrder = () => {
       .catch((err) => console.log(err));
   }
 
-  useEffect(() => {
-    getActivities();
-    getDeliveriesAll();
-    getFilialsAll();
-    getDimensionsAll();
-  }, [])
-
-  console.log(menu_CreateOrders);
-
   function goBack() {
     setIsModalOpen(false);
     navigate(-1);
@@ -198,6 +180,22 @@ const CreateOrder = () => {
     setIsModalOpen(false);
   };
 
+  // useEffect(() => {
+  //   console.log(idOrder);
+  // }, [idOrder]);
+
+  const getIdParam = () => {
+    console.log('params', idOrder);
+  }
+
+  useEffect(() => {
+    getActivities();
+    getDeliveriesAll();
+    getFilialsAll();
+    getDimensionsAll();
+    getIdParam();
+  }, [])
+
   return (
     <>
       <Layout>
@@ -209,7 +207,8 @@ const CreateOrder = () => {
         >
           <Button type="primary" onClick={ showModal } >Выход</Button>
         </Header>
-        {load ?
+        {idOrder ? <p>Write Order</p> :
+        load ?
           <Spin spinning={load} fullscreen />
           :
           <MaterialReactTable
