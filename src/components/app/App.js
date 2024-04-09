@@ -32,8 +32,6 @@ function App() {
           <Route path='/activities' element={<Activities />} />
           <Route path='/order' element={<Order />} />
           <Route path='/showOrders' element={<ShowOrders />} />
-
-
         </Route>
         <Route path='/login' element={<Login />} />
         <Route path='/Application' element={<Application />} />
