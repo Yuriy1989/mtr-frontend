@@ -23,7 +23,6 @@ const Order = () => {
 
   // запрос к бекенду для создания нового распоряжения
   const onFinish = useCallback((values) => {
-    console.log('form', form);
     apiOrder.getOrders()
       .then(res => {
         //запрос на проверку номера распоряжения, для исключения дублей
@@ -101,6 +100,7 @@ const Order = () => {
         <Form.Item
           name="regions"
           label="Прошу отгрузить в адрес"
+          rules={[{ required: true, message: 'Выберите участок для отгрузки' }]}
         >
           <Select
             placeholder="Выберите участок для отгрузки"
@@ -117,6 +117,7 @@ const Order = () => {
         <Form.Item
           name="storage"
           label="Со склада"
+          rules={[{ required: true, message: 'Выберите с какого склад' }]}
         >
           <Select
             placeholder="Выберите с какого склад"

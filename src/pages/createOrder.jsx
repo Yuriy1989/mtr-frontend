@@ -7,9 +7,9 @@ import { MaterialReactTable } from 'material-react-table';
 import MuiMenuItem from '@mui/material/MenuItem';
 import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
-import { api } from '../utils/ApiDirectories'
+import { api } from '../utils/ApiDirectories';
+import { apiTable} from '../utils/ApiTableOrder';
 import { Button, Modal, Spin, Layout } from "antd";
-import { menu_CreateOrders } from '../constants/menu';
 import { useNavigate, useParams } from 'react-router-dom';
 const { Header, Footer } = Layout;
 
@@ -31,8 +31,12 @@ const CreateOrder = () => {
   });
   const year = new Date();
 
-  const handleSave = () => {
-    console.log('tableData', tableData);
+  const handleSaveDB = () => {
+    // console.log('tableData', tableData);
+    apiTable.createTableOrder(tableData)
+      .then(res => {
+        console.log(res);
+      })
   };
 
   const handleSaveRow = ({
@@ -332,7 +336,7 @@ const CreateOrder = () => {
             }}
             renderCaption={() =>
               <>
-                <Button color="success" onClick={handleSave} icon={<SaveOutlined />}>Сохранить</Button>
+                <Button color="success" onClick={handleSaveDB} icon={<SaveOutlined />}>Сохранить</Button>
                 {fileName && <span>&nbsp;{fileName } загружен</span>}
               </>
             }
@@ -348,7 +352,7 @@ const CreateOrder = () => {
           onCancel={ handleCancel }
           footer={(_, { OkBtn, CancelBtn }) => (
             <>
-              <Button onClick={ handleSave }>Сохранить</Button>
+              <Button onClick={ handleSaveDB }>Сохранить</Button>
               <CancelBtn />
               <OkBtn />
             </>
