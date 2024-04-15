@@ -25,6 +25,7 @@ const CreateOrder = () => {
   const [fileName, setFileName] = useState() //файл импорта
   const [tableData, setTableData] = useState([]) //даттые из таблицы
   const [load, setLoad] = useState(false);
+  const [saveData, setSaveData] = useState(false);
   const MenuItem = styled(MuiMenuItem)({
     display: 'flex',
     gap: '0.75rem',
@@ -32,10 +33,14 @@ const CreateOrder = () => {
   const year = new Date();
 
   const handleSaveDB = () => {
-    // console.log('tableData', tableData);
+    setLoad(true);
+    // handleSaveRow();
     apiTable.createTableOrder(tableData)
       .then(res => {
         console.log(res);
+        setFileName(false);
+        setLoad(false);
+        setSaveData(true);
       })
   };
 
@@ -44,8 +49,10 @@ const CreateOrder = () => {
     row,
     values
   }) => {
+    console.log('values', values);
     tableData[row.index] = values;
     setTableData([...tableData]);
+    setSaveData(false);
     exitEditingMode();
   };
 
@@ -56,17 +63,20 @@ const CreateOrder = () => {
     const result = [values, ...tableData];
     setTableData([...result]);
     table.setCreatingRow(null);
+    setSaveData(false)
   };
 
   const deleteRow = (row) => {
     const result = tableData.filter((item, index) => index !== Number(row.id));
     setTableData([...result]);
+    setSaveData(false)
   }
 
   const deleteSelectedRow = (row) => {
     console.log("Доработать удаление выбранных строк", row);
     const result = tableData.filter((item, index) => index !== Number(row.id));
     setTableData([...result]);
+    setSaveData(false)
   }
 
   const handleExportData = () => {
@@ -112,6 +122,7 @@ const CreateOrder = () => {
     }
     setTableData(filterData);
     setLoad(false);
+    setSaveData(false)
   }
 
   // запрос на бекенд для выгрузки всех режимов доставки из БД
@@ -336,8 +347,9 @@ const CreateOrder = () => {
             }}
             renderCaption={() =>
               <>
-                <Button color="success" onClick={handleSaveDB} icon={<SaveOutlined />}>Сохранить</Button>
+                <Button color="success" onClick={() => {handleSaveDB()}} icon={<SaveOutlined />}>Сохранить</Button>
                 {fileName && <span>&nbsp;{fileName } загружен</span>}
+                {saveData && <span>&nbsp;Данные сохранены</span>}
               </>
             }
           />
