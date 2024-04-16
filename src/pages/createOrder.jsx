@@ -25,7 +25,7 @@ const CreateOrder = () => {
   const [fileName, setFileName] = useState() //файл импорта
   const [tableData, setTableData] = useState([]) //даттые из таблицы
   const [load, setLoad] = useState(false);
-  const [saveData, setSaveData] = useState(false);
+  const [saveData, setSaveData] = useState(false); //вывод сообщения о том, что данные сохранены в БД
   const MenuItem = styled(MuiMenuItem)({
     display: 'flex',
     gap: '0.75rem',
