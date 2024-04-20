@@ -7,11 +7,20 @@ class ApiTable {
 
   //сохрание данных из таблицы распоряжения
   createTableOrder(data) {
-    console.log('data', data);
     return fetch(`${this._baseUrl}/table-order`, {
       method: 'POST',
       headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
+    })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+  }
+
+  //выгрузка данных из таблицы по ID распоряжения
+  getTableOrder(id) {
+    return fetch(`${this._baseUrl}/table-order/${id}`, {
+      method: 'GET',
+      headers: HEADERTHISCONTENTTYPE,
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)

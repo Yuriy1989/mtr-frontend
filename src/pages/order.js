@@ -35,7 +35,7 @@ const Order = () => {
         .then(res => {
           console.log('res', res);
           dispatch(createOrder(res));
-          navigate('/createOrder');
+          navigate(`/order/${res.id}`);
           // getActivities();
         })
       })
