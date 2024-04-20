@@ -9,9 +9,11 @@ import { styled } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import { api } from '../utils/ApiDirectories';
 import { apiTable} from '../utils/ApiTableOrder';
-import { Button, Modal, Spin, Layout } from "antd";
+import { Button, Modal, Spin, Layout, Typography } from "antd";
 import { useNavigate, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 const { Header, Footer } = Layout;
+const { Text } = Typography;
 
 const CreateOrder = () => {
   const navigate = useNavigate();
@@ -26,6 +28,8 @@ const CreateOrder = () => {
   const [tableData, setTableData] = useState([]) //даттые из таблицы
   const [load, setLoad] = useState(false);
   const [saveData, setSaveData] = useState(false); //вывод сообщения о том, что данные сохранены в БД
+  const orderData = useSelector((state) => state.orders.orderName);
+
   const MenuItem = styled(MuiMenuItem)({
     display: 'flex',
     gap: '0.75rem',
@@ -221,6 +225,8 @@ const CreateOrder = () => {
           }}
         >
           <Button type="primary" onClick={ showModal } >Выход</Button>
+          <h1 type="success">{orderData.id}</h1>
+          <Text type="success">Распоряжение № {orderData.id} от {orderData.createdAt}</Text>
         </Header>
         {idOrder ? <p>Write Order</p> :
         load ?

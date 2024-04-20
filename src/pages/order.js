@@ -1,19 +1,21 @@
-import { Divider, Form, Input, Select } from 'antd';
+import { Divider, Form, Select } from 'antd';
 import SubmitButton from '../components/button/Button';
 import { api } from '../utils/ApiDirectories'
 import { api as apiOrder } from '../utils/ApiOrders'
 import { useCallback, useEffect, useState } from 'react';
-import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { createOrder, increment, decrement } from '../services/store/slices/orderSlice';
 
 const { Option } = Select;
 
 const Order = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
-  const [dataActivities, setDataActivities] = useState([]); //объекты
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const count = useSelector((state) => state.orders.value);
 
   // вывод ошибок в консоль в случае пустых input,
   // но тут кнопка не активна пока не будет заполнены все input
@@ -31,28 +33,13 @@ const Order = () => {
       .then(res => {
         apiOrder.createOrder(values)
         .then(res => {
+          console.log('res', res);
+          dispatch(createOrder(res));
           navigate('/createOrder');
           // getActivities();
         })
       })
   }, []);
-
-  // запрос на бекенд для выгрузки всех режимов доставки из БД
-  const getActivities = () => {
-    api.getActivitiesAll()
-      .then(res => {
-        const formattedActivities = res.map((item, n) => {
-          return {
-            id: item.id,
-            name: item.nameActivity,
-            number: n+1,
-            key: `${uuidv4()}`,
-          }
-        })
-        setDataActivities(formattedActivities);
-      })
-      .catch((err) => console.log(err));
-  }
 
   const getRegionsAll = () => {
     api.getRegionsAll()
@@ -69,7 +56,6 @@ const Order = () => {
   }
 
   useEffect(() => {
-    getActivities();
     getRegionsAll();
     getStoragesAll();
   }, [])
@@ -139,6 +125,24 @@ const Order = () => {
         </Form.Item>
 
       </Form>
+
+      <div>
+        <button
+          aria-label="Increment value"
+          onClick={() => dispatch(increment())}
+        >
+          Increment
+        </button>
+        <span>{count}</span>
+        <button
+          aria-label="Decrement value"
+          onClick={() => dispatch(decrement())}
+        >
+          Decrement
+        </button>
+      </div>
+
+
     </>
   )
 }
