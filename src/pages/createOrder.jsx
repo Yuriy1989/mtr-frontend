@@ -330,16 +330,17 @@ const CreateOrder = () => {
                 showGlobalFilter: true
               }}
               renderRowActionMenuItems={({
-                closeMenu,
-                row
-              }) => [
-                  <MenuItem key={1} onClick={() => {
-                    console.info('Удалить', row);
-                    deleteRow(row);
-                    closeMenu();
-                  }}>
-                    <DeleteIcon /> Удалить
-                  </MenuItem>]}
+                  closeMenu,
+                  row
+                }) => [
+                    <MenuItem key={1} onClick={() => {
+                      console.info('Удалить', row);
+                      deleteRow(row);
+                      closeMenu();
+                    }}>
+                      <DeleteIcon /> Удалить
+                    </MenuItem>]
+              }
               renderToolbarAlertBannerContent={() =>
                 <Box sx={{
                   display: 'flex',
