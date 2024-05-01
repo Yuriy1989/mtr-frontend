@@ -34,6 +34,14 @@ class ApiTable {
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
   }
+
+  patchTableOrder(data) {
+    return fetch(`${this._baseUrl}/table-order`, {
+      method: 'PATCH',
+      headers: HEADERTHISCONTENTTYPE,
+      body: JSON.stringify(data),
+    })
+  }
 }
 
 export const apiTable = new ApiTable({

@@ -31,6 +31,15 @@ class Api {
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
   }
+
+  getOrderById(id) {
+    return fetch(`${this._baseUrl}/orders/${id}`, {
+      method: 'GET',
+      headers: HEADERTHISCONTENTTYPE,
+    })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+  }
 }
 
 export const api = new Api({
