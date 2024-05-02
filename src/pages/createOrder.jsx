@@ -50,8 +50,6 @@ const CreateOrder = () => {
             setLoad(false);
           })
       })
-
-    console.log('tableData', tableData);
   }
 
   //добавление в store новой строки
@@ -72,8 +70,14 @@ const CreateOrder = () => {
     row,
     values
   }) => {
+    values.id = row.id;
     tableData[row.index] = values;
+    console.log('tableData', tableData);
+    console.log('values edit row', values);
+    console.log('edit row', row.id);
     setTableData([...tableData]);
+    console.log('new tableData', tableData);
+
     setSaveData(false);
     exitEditingMode();
   };
@@ -152,12 +156,12 @@ const CreateOrder = () => {
         codeMTR: jsonData[i]?.codeMTR,
         numberPartMTR: jsonData[i]?.numberPart,
         nameMTR: jsonData[i]?.nameMTR,
-        nameActivity: jsonData[i]?.ukObjectMTR,
+        activity: jsonData[i]?.ukObjectMTR,
         inventoryNumber: jsonData[i]?.numberObjectMTR,
-        nameDimension: jsonData[i]?.sizeMTR,
+        dimension: jsonData[i]?.sizeMTR,
         amountMTR: jsonData[i]?.sumMTR,
-        nameFilial: jsonData[i]?.filialMTR,
-        nameDelivery: jsonData[i]?.deliveryMTR,
+        filial: jsonData[i]?.filialMTR,
+        delivery: jsonData[i]?.deliveryMTR,
         note: jsonData[i]?.note,
       }
       filterData.push(data);
@@ -269,11 +273,13 @@ const CreateOrder = () => {
         editSelectOptions: dataActivities,
         editVariant: 'select',
         header: 'Объект',
+        muiEditTextFieldProps: {
+          required: true,
+          type: 'select',
+          variant: 'outlined',
+        },
         grow: false,
         size: 50,
-        // muiEditTextFieldProps: ({ row }) => ({
-        //   select: true,
-        // }),
       },
       {
         accessorKey: 'inventoryNumber',
@@ -283,6 +289,7 @@ const CreateOrder = () => {
         accessorKey: 'nameDimension',
         editSelectOptions: dimensions,
         editVariant: 'select',
+
         header: 'Ед.изм.',
         grow: false,
         size: 50,
@@ -451,7 +458,7 @@ const CreateOrder = () => {
     getDeliveriesAll();
     getFilialsAll();
     getDimensionsAll();
-  }, [idOrder])
+  }, [])
 
   return (
     <>
@@ -463,7 +470,7 @@ const CreateOrder = () => {
           }}
         >
           <Button type="primary" onClick={showModal} >Выход</Button>
-          <Text type="success">Распоряжение № {orderData.id} от {orderData.createdAt}</Text>
+          <Text type="success">Распоряжение № {orderData?.id} от {orderData?.createdAt}</Text>
         </Header>
         {load ?
           <Spin spinning={load} fullscreen />
