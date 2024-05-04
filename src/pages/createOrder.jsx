@@ -61,7 +61,6 @@ const CreateOrder = () => {
     setTableData([...result]);
     table.setCreatingRow(null);
     setSaveData(false)
-    console.log('после добавления строки', tableData);
   };
 
   //редактирование строки
@@ -72,12 +71,7 @@ const CreateOrder = () => {
   }) => {
     values.id = row.id;
     tableData[row.index] = values;
-    console.log('tableData', tableData);
-    console.log('values edit row', values);
-    console.log('edit row', row.id);
     setTableData([...tableData]);
-    console.log('new tableData', tableData);
-
     setSaveData(false);
     exitEditingMode();
   };
@@ -123,6 +117,10 @@ const CreateOrder = () => {
     const result = tableData.filter((item, index) => index !== Number(row.id));
     setTableData([...result]);
     setSaveData(false)
+  }
+
+  function testSelectRow (test) {
+    console.log('test', test);
   }
 
   const handleExportData = () => {
@@ -269,7 +267,7 @@ const CreateOrder = () => {
         header: 'Наименование МТР'
       },
       {
-        accessorKey: 'nameActivity',
+        accessorKey: 'activity',
         editSelectOptions: dataActivities,
         editVariant: 'select',
         header: 'Объект',
@@ -286,7 +284,7 @@ const CreateOrder = () => {
         header: 'Инвентарный номер объекта'
       },
       {
-        accessorKey: 'nameDimension',
+        accessorKey: 'dimension',
         editSelectOptions: dimensions,
         editVariant: 'select',
 
@@ -301,13 +299,13 @@ const CreateOrder = () => {
         size: 50,
       },
       {
-        accessorKey: 'nameFilial',
+        accessorKey: 'filial',
         editSelectOptions: filials,
         editVariant: 'select',
         header: 'Филиал',
       },
       {
-        accessorKey: 'nameDelivery',
+        accessorKey: 'delivery',
         editSelectOptions: deliveries,
         editVariant: 'select',
         header: 'Режим доставки МТР'
@@ -349,6 +347,11 @@ const CreateOrder = () => {
     enableSorting: false, //отключение сортировки по столбцам
     localization: MRT_Localization_RU,
     positionCreatingRow: "top",
+    initialState: {
+      columnPinning: { right: ['mrt-row-actions'] },
+      density: 'compact',
+      pagination: { pageIndex: 0, pageSize: 10 },
+    },
     // enableColumnOrdering: false, //enable a feature for all columns
     // enableGlobalFilter: false, //turn off a feature
 
@@ -376,12 +379,12 @@ const CreateOrder = () => {
         <DeleteIcon /> Удалить
       </MenuItem>]),
 
-    renderToolbarAlertBannerContent: () =>
+    renderToolbarAlertBannerContent: ({table}) =>
     <Box sx={{
       display: 'flex',
       gap: '6px'
     }}>
-      <Button color="error" variant="contained" onClick={deleteSelectedRow}>
+      <Button color="error" variant="contained" onClick={testSelectRow(table.getSelectedRowModel().rows)} >
         Удалить выбранные строки
       </Button>
     </Box>,
@@ -394,13 +397,13 @@ const CreateOrder = () => {
       }
     }),
 
-    renderCaption: (() =>
-      <>
-        <Button color="success" onClick={() => { handleSaveDB() }} icon={<SaveOutlined />}>Сохранить</Button>
-        {fileName && <span>&nbsp;{fileName} загружен</span>}
-        {saveData && <span>&nbsp;Данные сохранены</span>}
-      </>
-    ),
+    // renderCaption: (() =>
+    //   <>
+    //     <Button color="success" onClick={() => { handleSaveDB() }} icon={<SaveOutlined />}>Сохранить</Button>
+    //     {fileName && <span>&nbsp;{fileName} загружен</span>}
+    //     {saveData && <span>&nbsp;Данные сохранены</span>}
+    //   </>
+    // ),
 
     // onCreatingRowCancel: () => setValidationErrors({}),
     // renderRowActions: ({ row }) => (
@@ -412,24 +415,12 @@ const CreateOrder = () => {
     //     </Tooltip>
     //   </Box>
     // ),
-    // renderBottomToolbarCustomActions: () => (
-    //   <Box sx={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-    //     <Button
-    //       color="success"
-    //       variant="contained"
-    //       onClick={handleSaveNewRow}
-    //       disabled={
-    //         Object.keys(editedUsers).length === 0 ||
-    //         Object.values(validationErrors).some((error) => !!error)
-    //       }
-    //     >
-    //       {/* {isUpdatingUsers ? <CircularProgress size={25} /> : 'Save'} */}
-    //     </Button>
-    //     {Object.values(validationErrors).some((error) => !!error) && (
-    //       <Typography color="error">Fix errors before submitting</Typography>
-    //     )}
-    //   </Box>
-    // ),
+    renderBottomToolbarCustomActions: () => (
+      <Box sx={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+        <Button type="primary" onClick={() => { handleSaveDB() }} icon={<SaveOutlined />}>Сохранить</Button>
+        {saveData && <span>&nbsp;Данные сохранены</span>}
+      </Box>
+    ),
     renderTopToolbarCustomActions: ({ table }) => (
       <>
         <Box
@@ -440,9 +431,6 @@ const CreateOrder = () => {
             flexWrap: 'wrap',
           }}
         >
-          <Button onClick={handleExportData} icon={<FileExcelOutlined />}>Выгрузить в Excel</Button>
-          <Button icon={<DownloadOutlined />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
-          <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
           <Button onClick={() => table.setCreatingRow(true)} icon={<PlusOutlined />}>Добавить строку</Button>
         </Box>
       </>
@@ -466,11 +454,17 @@ const CreateOrder = () => {
         <Header
           style={{
             display: 'flex',
+            gap: '20px',
             alignItems: 'center',
+            padding: '0 10px',
           }}
         >
           <Button type="primary" onClick={showModal} >Выход</Button>
           <Text type="success">Распоряжение № {orderData?.id} от {orderData?.createdAt}</Text>
+          <Button onClick={handleExportData} icon={<FileExcelOutlined />}>Выгрузить в Excel</Button>
+          <Button icon={<DownloadOutlined />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
+          {fileName && <span>&nbsp;{fileName} загружен</span>}
+          <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
         </Header>
         {load ?
           <Spin spinning={load} fullscreen />
@@ -489,9 +483,11 @@ const CreateOrder = () => {
           onCancel={handleCancel}
           footer={(_, { OkBtn, CancelBtn }) => (
             <>
-              <Button onClick={handleSaveDB}>Сохранить</Button>
-              <CancelBtn />
-              <OkBtn />
+              <Button onClick={handleSaveDB}>Да</Button>
+              <Button onClick={handleSaveDB}>Нет</Button>
+              <Button onClick={handleSaveDB}>Отмена</Button>
+              <CancelBtn closable='true' />
+              {/* <OkBtn /> */}
             </>
           )}
         >
