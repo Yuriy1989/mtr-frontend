@@ -26,6 +26,7 @@ class ApiTable {
       .catch(console.log)
   }
 
+   //выгрузка всех данных
   getTableOrders() {
     return fetch(`${this._baseUrl}/orders`, {
       method: 'GET',
@@ -38,6 +39,15 @@ class ApiTable {
   patchTableOrder(data) {
     return fetch(`${this._baseUrl}/table-order`, {
       method: 'PATCH',
+      headers: HEADERTHISCONTENTTYPE,
+      body: JSON.stringify(data),
+    })
+  }
+
+  deleteTableOrder(data) {
+    console.log('delete row', data)
+    return fetch(`${this._baseUrl}/table-order`, {
+      method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
       body: JSON.stringify(data),
     })

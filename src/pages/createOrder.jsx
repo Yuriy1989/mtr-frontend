@@ -106,21 +106,33 @@ const CreateOrder = () => {
 
   //удаление строки
   const deleteRow = (row) => {
-    const result = tableData.filter((item, index) => index !== Number(row.id));
-    setTableData([...result]);
-    setSaveData(false)
+    const data = { id: row.id };
+    apiTable.deleteTableOrder(data)
+      .then(res => {
+        // console.log('delete row', res)
+        // const result = tableData.filter((item, index) => index !== Number(row.id));
+        // setTableData([...result]);
+      })
+      .catch((err) => console.log(err));
   }
 
   //удаление выбранных строк
-  const deleteSelectedRow = (row) => {
-    console.log("Доработать удаление выбранных строк", row);
-    const result = tableData.filter((item, index) => index !== Number(row.id));
-    setTableData([...result]);
-    setSaveData(false)
-  }
+  // const deleteSelectedRow = (row) => {
+  //   console.log("Доработать удаление выбранных строк", row);
+  //   const result = tableData.filter((item, index) => index !== Number(row.id));
+  //   setTableData([...result]);
+  //   setSaveData(false)
+  // }
 
-  function testSelectRow (test) {
-    console.log('test', test);
+  //удаление выбранных строк
+  function deleteSelectRow (data) {
+    console.log('test', data);
+    // data.map((item) => {
+    //   const result = tableData.filter((item, index) => index !== Number(item.id));
+    //   setTableData([...result]);
+    // })
+    // const result = tableData.filter((item, index) => index !== Number(item.id));
+    // setTableData([...result]);
   }
 
   const handleExportData = () => {
@@ -372,7 +384,7 @@ const CreateOrder = () => {
       row
     }) => ([
       <MenuItem key={1} onClick={() => {
-        console.info('Удалить', row);
+        // console.info('Удалить', row);
         deleteRow(row);
         closeMenu();
       }}>
@@ -384,7 +396,7 @@ const CreateOrder = () => {
       display: 'flex',
       gap: '6px'
     }}>
-      <Button color="error" variant="contained" onClick={testSelectRow(table.getSelectedRowModel().rows)} >
+      <Button color="error" variant="contained" onClick={deleteSelectRow(table.getSelectedRowModel().rows)} >
         Удалить выбранные строки
       </Button>
     </Box>,
