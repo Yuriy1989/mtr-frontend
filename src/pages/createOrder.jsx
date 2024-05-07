@@ -39,6 +39,7 @@ const CreateOrder = () => {
   const navigate = useNavigate();
   const { idOrder } = useParams();
 
+  //запрос к БД на выгрузку всех МТР из распоряжения
   const getDataOrder = (idOrder) => {
     setLoad(true);
     apiOrder.getOrderById(idOrder)
@@ -109,30 +110,25 @@ const CreateOrder = () => {
     const data = { id: row.id };
     apiTable.deleteTableOrder(data)
       .then(res => {
-        // console.log('delete row', res)
-        // const result = tableData.filter((item, index) => index !== Number(row.id));
-        // setTableData([...result]);
+        const result = tableData.filter((item, index) => index !== Number(row.id));
+        setTableData([result]);
       })
       .catch((err) => console.log(err));
   }
 
   //удаление выбранных строк
-  // const deleteSelectedRow = (row) => {
-  //   console.log("Доработать удаление выбранных строк", row);
-  //   const result = tableData.filter((item, index) => index !== Number(row.id));
-  //   setTableData([...result]);
-  //   setSaveData(false)
-  // }
+  async function deleteSelectRow (data) {
+    try {
+      const deletePromises = data.map(row => apiTable.deleteTableOrder(row));
+      await Promise.all(deletePromises);
 
-  //удаление выбранных строк
-  function deleteSelectRow (data) {
-    console.log('test', data);
-    // data.map((item) => {
-    //   const result = tableData.filter((item, index) => index !== Number(item.id));
-    //   setTableData([...result]);
-    // })
-    // const result = tableData.filter((item, index) => index !== Number(item.id));
-    // setTableData([...result]);
+      const updatedTableData = tableData.filter(item => !data.some(row => row.id === item.id));
+      setTableData(updatedTableData);
+
+      console.log("Table data updated successfully");
+    } catch (error) {
+      console.error("An error occurred while deleting rows:", error);
+    }
   }
 
   const handleExportData = () => {
@@ -384,7 +380,6 @@ const CreateOrder = () => {
       row
     }) => ([
       <MenuItem key={1} onClick={() => {
-        // console.info('Удалить', row);
         deleteRow(row);
         closeMenu();
       }}>
@@ -394,9 +389,9 @@ const CreateOrder = () => {
     renderToolbarAlertBannerContent: ({table}) =>
     <Box sx={{
       display: 'flex',
-      gap: '6px'
+      gap: '10px'
     }}>
-      <Button color="error" variant="contained" onClick={deleteSelectRow(table.getSelectedRowModel().rows)} >
+      <Button color="error" variant="contained" onClick={() => deleteSelectRow(table.getSelectedRowModel().rows)} >
         Удалить выбранные строки
       </Button>
     </Box>,

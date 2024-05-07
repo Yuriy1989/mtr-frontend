@@ -45,7 +45,6 @@ class ApiTable {
   }
 
   deleteTableOrder(data) {
-    console.log('delete row', data)
     return fetch(`${this._baseUrl}/table-order`, {
       method: 'DELETE',
       headers: HEADERTHISCONTENTTYPE,
