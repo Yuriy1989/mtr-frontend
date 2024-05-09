@@ -35,11 +35,11 @@ export const menu_CreateOrders = [
 const menuLevel_2_Apllication = [
   {
       'name': 'Создать',
-      'url':'/showApllication'
+      'url':'/application'
   },
   {
       'name': 'Просмотр',
-      'url':'Application'
+      'url':'/showApplication'
   },
   {
       'name': 'Печать',

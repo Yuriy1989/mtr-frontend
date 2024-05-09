@@ -1,197 +1,169 @@
-import { Table, Typography, Button } from 'antd';
-import { useEffect, useState } from 'react';
-const { Text } = Typography;
-
-const columns = [
-  {
-    title: '№ п/п',
-    dataIndex: 'number',
-    key: 'number',
-  },
-  {
-    title: 'Код МТР',
-    dataIndex: 'codeMTR',
-    key: 'codeMTR',
-    render: (text) => <Text copyable>{text}</Text>,
-    sorter: (a,b) => a.codeMTR - b.codeMTR
-  },
-  {
-    title: 'Номер партии',
-    dataIndex: 'numberPartMTR',
-    key: 'numberPartMTR',
-    render: (text) => <Text copyable>{text}</Text>
-  },
-  {
-    title: 'Наименование МТР',
-    dataIndex: 'nameMTR',
-    key: 'nameMTR',
-    render: (text) => <Text copyable>{text}</Text>,
-    filters: [
-      {
-        text: 'nameMTR',
-        value: 'nameMTR',
-      }
-    ],
-    onFilter: (value, item) => item.nameMTR.includes(value),
-  },
-  {
-    title: 'Массогобаритные характеристики',
-    dataIndex: 'nameActivity',
-    key: 'nameActivity',
-  },
-  {
-    title: 'Единицы измерения',
-    dataIndex: 'nameDimension',
-    key: 'nameDimension',
-  },
-  {
-    title: 'Объект',
-    dataIndex: 'nameActivity',
-    key: 'nameActivity',
-  },
-  {
-    title: 'Инвентарный номер объекта',
-    dataIndex: '-------------',
-  },
-  {
-    title: 'Единицы измерения',
-    dataIndex: 'nameDimension',
-    key: 'nameDimension',
-  },
-  {
-    title: 'Количество',
-    dataIndex: 'amountMTR',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Вес одной единицы',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Всего',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Дата заявки на отгрузку',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Заявка на контейнер/автотранспорт',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Дата отгрузки',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Груз сформирован в контейнер/автотранспорт',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Отгружено',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Остаток',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Наименование транзитного или конечного получателя груза',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Наименование филиала получателя',
-    dataIndex: 'nameFilial',
-    key: 'nameFilial',
-  },
-  {
-    title: 'Накладная форма М11',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Приоритет',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Примечание по доставке',
-    dataIndex: '-----------------',
-    key: 'amountMTR',
-  },
-  {
-    title: 'Общие примечание',
-    dataIndex: 'note',
-    key: 'note',
-  },
-  {
-    title: 'Заполняется транзитным участком, базой УМТСиК',
-    dataIndex: 'nameDelivery',
-    key: 'nameDelivery',
-  },
-]
+import { Button, Divider, Form, Space, Table, Spin } from 'antd';
+import { v4 as uuidv4 } from 'uuid';
+import { api as apiOrder } from '../utils/ApiOrders';
+import { api as apiApplication } from '../utils/ApiApplications';
+import { useCallback, useEffect, useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 
 const Application = () => {
-  const [test, setTest] = useState([]); //test
-  const [loadings, setLoadings] = useState([]);//состояние кнопка загрузки
+  const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии нового распоряжения
+  const [orders, setOrders] = useState([]); //распоряжения
+  const [load, setLoad] = useState(false); //загрузка
+  const navigate = useNavigate();
 
-  const enterLoading = (index) => {
-    setLoadings((prevLoadings) => {
-      const newLoadings = [...prevLoadings];
-      newLoadings[index] = true;
-      return newLoadings;
-    });
-    setTimeout(() => {
-      setLoadings((prevLoadings) => {
-        const newLoadings = [...prevLoadings];
-        newLoadings[index] = false;
-        return newLoadings;
-      });
-    }, 6000);
-  };
+  const columns = [
+    {
+      title: '№',
+      dataIndex: 'index',
+      key: 'index',
+    },
+    {
+      title: 'Распоряжение',
+      dataIndex: 'numberOrder',
+      key: 'numberOrder',
+    },
+    {
+      title: 'Исполнитель',
+      dataIndex: 'author',
+      key: 'author',
+    },
+    // {
+    //   title: 'Статус',
+    //   key: 'numberOrder',
+    //   dataIndex: 'numberOrder',
+    //   render: (_, { tags }) => (
+    //     <>
+    //       {tags.map((tag) => {
+    //         let color = tag.length > 5 ? 'geekblue' : 'green';
+    //         if (tag === 'loser') {
+    //           color = 'volcano';
+    //         }
+    //         return (
+    //           <Tag color={color} key={tag}>
+    //             {tag.toUpperCase()}
+    //           </Tag>
+    //         );
+    //       })}
+    //     </>
+    //   ),
+    // },
+    {
+      title: 'Операции',
+      key: 'action',
+      render: (_, record) => (
+        <Space size="middle">
+          {/* <Button onChange={handleCreateApplication(record.idOrder)}>Сформировать приложение</Button> */}
+          {/* <NavLink to={`/application/${record.idOrder}`}>Сформировать приложение</NavLink> */}
+          <NavLink to={`/order/${record.idOrder}`}>Просмотр</NavLink>
+          <NavLink >
+            {({ match }) => (
+              <button onClick={() => handleCreateApplication(record.idOrder)}>
+                Сформировать приложение
+              </button>
+            )}
+          </NavLink>
+        </Space>
+      ),
+    },
+  ];
 
-  const createTable = () => {
-    const table = [];
-    for(let i=0; i <= 10; i++) {
-      table.push({
-        key: `${i}`,
-        number: 'John Brown',
-        codeMTR: 32 + i,
-        numberPartMTR: 'New York No.',
-        nameMTR: `New York No. ${i} Lake Park`,
-        nameActivity: 'nameActivity',
-        numberActivity: 'numberActivity',
-        nameDimension: 'nameDimension',
-        amountMTR: 'amountMTR',
-        nameFilial: 'nameFilial',
-        nameDelivery: 'nameDelivery',
-        note: 'note',
-      });
+  const handleCreateApplication = async (id) => {
+    console.log('create application', id);
+    setLoad(true);
+    try {
+      const idApplication = await apiApplication.createApplication(id);
+      // const idApplication = await Promise.all(promises);
+
+      console.log('idApplication', idApplication);
+      setLoad(false);
+      // navigate('/application/idApplication');
+
+    } catch (error) {
+      console.log(error);
     }
-   setTest(table)
+  }
+
+  // вывод ошибок в консоль в случае пустых input ,
+  // но тут кнопка не активна пока не будет заполнены все input
+  const onFinishFailed = (errorInfo) => {
+    console.error('Failed', errorInfo);
+  }
+
+  // запрос к бекенду для создания нового распоряжения
+  const onFinish = useCallback((values) => {
+    apiOrder.createOrder(values)
+      .then(res => {
+        // navigate('/createOrder');
+        // getActivities();
+      })
+  }, []);
+
+  // запрос на бекенд для выгрузки всех распоряжений
+  const getOrders = () => {
+    apiOrder.getOrders()
+      .then(res => {
+        console.log('res', res);
+        const formattedOrders = res.map((item, index) => {
+          var date = new Date(item.createdAt);
+          return {
+            index: index+1,
+            id: item.id,
+            idOrder: item.id,
+            key: uuidv4(),
+            numberOrder: `от ${date.toLocaleDateString()} № ${item.id}`,
+            author: `${item.user.firstName} ${item.user.lastName} ${item.user.surname}`,
+          }
+        })
+        setOrders(formattedOrders)
+      })
+      .catch((err) => console.log(err));
   }
 
   useEffect(() => {
-    createTable();
+    getOrders();
   }, [])
 
   return (
     <>
-      <Table
-        dataSource={test}
-        columns={columns}
-        pagination={false}
-      />
-      <Button type='primary' loading={loadings[0]} onClick={() => enterLoading(0)}>Сохранить</Button>
+      {load ?
+        <Spin spinning={load} fullscreen />
+        :
+        <>
+          <Divider orientation="left">Распоряжения</Divider>
+          <Form
+            form={form}
+            name="createOrder"
+            labelCol={{
+              span: 8,
+            }}
+            wrapperCol={{
+              span: 14,
+            }}
+
+            style={{
+              // maxWidth: 600,
+            }}
+            initialValues={{
+              remember: true,
+            }}
+            autoComplete='off'
+            onFinishFailed={onFinishFailed}
+            onFinish={onFinish}
+          >
+
+            <Table
+              columns={columns}
+              dataSource={orders}
+              rowSelection={
+                {
+                  type: 'radio',
+                  columnWidth: 48,
+                }
+              } />
+
+          </Form>
+        </>
+      }
     </>
   )
 }

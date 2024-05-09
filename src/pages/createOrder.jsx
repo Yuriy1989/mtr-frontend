@@ -28,9 +28,9 @@ const CreateOrder = () => {
   const [deliveries, setDeliveries] = useState([]); //режимы доставки
   const [filials, setFilials] = useState([]); //филиалы
   const [dimensions, setDimensions] = useState([]); //единицы измерений
-  const [tableData, setTableData] = useState([]) //даттые из таблицы
+  const [tableData, setTableData] = useState([]) //данные из таблицы
   const [saveData, setSaveData] = useState(false); //вывод сообщения о том, что данные сохранены в БД
-  const [load, setLoad] = useState(false);
+  const [load, setLoad] = useState(false); //загрузка
   const [fileName, setFileName] = useState() //файл импорта
   const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
   const [orderData, setOrderData] = useState({});
@@ -97,6 +97,8 @@ const CreateOrder = () => {
 
       await Promise.all(promises);
 
+      getDataOrder(idOrder);
+
       setFileName(false);
       setLoad(false);
       setSaveData(true);
@@ -104,6 +106,19 @@ const CreateOrder = () => {
       console.log(error);
     }
   };
+
+  //сохранение и выход на главную
+  const handleSaveAndExit = async () => {
+    setLoad(true);
+    try {
+      await handleSaveDB()
+      setLoad(false);
+      handleCancel();
+      handleLocationMain();
+    } catch (error) {
+      console.log(error);
+    }
+  }
 
   //удаление строки
   const deleteRow = (row) => {
@@ -131,6 +146,7 @@ const CreateOrder = () => {
     }
   }
 
+  //экспорт в Excel
   const handleExportData = () => {
     const headings = [[
       'id',
@@ -146,6 +162,7 @@ const CreateOrder = () => {
     writeFile(wb, 'Report.xlsx');
   }
 
+  //импорт из Excel
   const handleImportData = async (e) => {
     setLoad(true);
     const file = e.target.files[0];
@@ -177,9 +194,10 @@ const CreateOrder = () => {
     setSaveData(false)
   }
 
-  function goBack() {
+  //переход на главную
+  function handleLocationMain() {
     setIsModalOpen(false);
-    navigate(-1);
+    navigate('/');
   }
 
   //открыть модальное окно при выходе
@@ -187,6 +205,7 @@ const CreateOrder = () => {
     setIsModalOpen(true);
   };
 
+//закрыть модальное окно
   const handleCancel = () => {
     setIsModalOpen(false);
   };
@@ -403,25 +422,6 @@ const CreateOrder = () => {
         }
       }
     }),
-
-    // renderCaption: (() =>
-    //   <>
-    //     <Button color="success" onClick={() => { handleSaveDB() }} icon={<SaveOutlined />}>Сохранить</Button>
-    //     {fileName && <span>&nbsp;{fileName} загружен</span>}
-    //     {saveData && <span>&nbsp;Данные сохранены</span>}
-    //   </>
-    // ),
-
-    // onCreatingRowCancel: () => setValidationErrors({}),
-    // renderRowActions: ({ row }) => (
-    //   <Box sx={{ display: 'flex', gap: '1rem' }}>
-    //     <Tooltip title="Delete">
-    //       <IconButton color="error" onClick={() => openDeleteConfirmModal(row)}>
-    //         <DeleteIcon />
-    //       </IconButton>
-    //     </Tooltip>
-    //   </Box>
-    // ),
     renderBottomToolbarCustomActions: () => (
       <Box sx={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
         <Button type="primary" onClick={() => { handleSaveDB() }} icon={<SaveOutlined />}>Сохранить</Button>
@@ -486,15 +486,11 @@ const CreateOrder = () => {
         <Modal
           open={isModalOpen}
           title="Выход"
-          onOk={goBack}
-          onCancel={handleCancel}
-          footer={(_, { OkBtn, CancelBtn }) => (
+          footer={() => (
             <>
-              <Button onClick={handleSaveDB}>Да</Button>
-              <Button onClick={handleSaveDB}>Нет</Button>
-              <Button onClick={handleSaveDB}>Отмена</Button>
-              <CancelBtn closable='true' />
-              {/* <OkBtn /> */}
+              <Button onClick={handleSaveAndExit}>Да</Button>
+              <Button onClick={handleLocationMain}>Нет</Button>
+              <Button onClick={handleCancel}>Отмена</Button>
             </>
           )}
         >

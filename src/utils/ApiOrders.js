@@ -13,7 +13,6 @@ class Api {
      storage: data.storage,
      user,
     }
-    console.log('dataTest', dataTest);
     return fetch(`${this._baseUrl}/orders`, {
       method: 'POST',
       headers: HEADERTHISCONTENTTYPE,
