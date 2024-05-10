@@ -11,12 +11,12 @@ import Activities from '../../pages/activities';
 import Login from '../../pages/login';
 import Order from '../../pages/order';
 import CreateOrder from '../../pages/createOrder';
-import CreateOrderTest from '../../pages/createOrderTEST';
 import Application from '../../pages/application';
 import CreateApplication from '../../pages/createApplication';
 import ShowOrders from '../../pages/showOrders';
 import LayoutMain from '../../components/layout/layout';
 import NotFound from '../../pages/not-found';
+import CreateApplicationTan from '../../pages/createApplicationTan';
 
 function App() {
   return (
@@ -38,9 +38,10 @@ function App() {
         </Route>
         <Route path='/login' element={<Login />} />
         <Route path='/application/:idApplication' element={<CreateApplication />} />
-        <Route path='/createOrderTEST' element={<CreateOrderTest />} />
         <Route path="/order/:idOrder" element={<CreateOrder />}/>
+        <Route path="/tan" element={<CreateApplicationTan />}/>
         <Route path='*' element={<NotFound />}></Route>
+
       </Routes>
     </>
   );

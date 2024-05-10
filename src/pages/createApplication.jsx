@@ -6,6 +6,10 @@ import { MaterialReactTable, useMaterialReactTable } from 'material-react-table'
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
 
 import Box from '@mui/material/Box';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 
 import { Button, Modal, Spin, Layout, Typography } from "antd";
 import { FileExcelOutlined, SaveOutlined } from '@ant-design/icons';
@@ -367,13 +371,15 @@ const CreateApplication = () => {
         size: 50,
       },
       {
-        accessorKey: 'dateRequest',
-        header: 'Дата заявки на отгрузку',
-        cell: <button>213</button>,
-
-        // grow: false,
-        // size: 150,
-        // cell: info => info.getValue(),
+        accessorKey: 'date',
+        header: 'DATE',
+        cell: () => {
+          return    <LocalizationProvider dateAdapter={AdapterDayjs}>
+          <DemoContainer components={['DatePicker']}>
+            <DatePicker label="Basic date picker" />
+          </DemoContainer>
+        </LocalizationProvider>
+        }
 
       },
 
@@ -604,6 +610,11 @@ const CreateApplication = () => {
   return (
     <>
       <Layout>
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+      <DemoContainer components={['DatePicker']}>
+        <DatePicker label="Basic date picker" />
+      </DemoContainer>
+    </LocalizationProvider>
         <Header
           style={{
             display: 'flex',
