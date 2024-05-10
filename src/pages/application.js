@@ -68,15 +68,12 @@ const Application = () => {
   ];
 
   const handleCreateApplication = async (id) => {
-    console.log('create application', id);
     setLoad(true);
     try {
       const idApplication = await apiApplication.createApplication(id);
-      // const idApplication = await Promise.all(promises);
 
-      console.log('idApplication', idApplication);
       setLoad(false);
-      // navigate('/application/idApplication');
+      navigate(`/application/${idApplication.id}`, { state: { key: `${id}` }});
 
     } catch (error) {
       console.log(error);
@@ -154,12 +151,13 @@ const Application = () => {
             <Table
               columns={columns}
               dataSource={orders}
-              rowSelection={
-                {
-                  type: 'radio',
-                  columnWidth: 48,
-                }
-              } />
+              // rowSelection={
+              //   {
+              //     type: 'radio',
+              //     columnWidth: 48,
+              //   }
+              // }
+            />
 
           </Form>
         </>

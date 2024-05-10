@@ -1,15 +1,15 @@
 import { useMemo, useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { read, utils, writeFile } from 'xlsx';
+
 import { MaterialReactTable, useMaterialReactTable } from 'material-react-table';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
-import MuiMenuItem from '@mui/material/MenuItem';
-import { styled } from '@mui/material/styles';
-import DeleteIcon from '@mui/icons-material/Delete';
-import { DownloadOutlined, FileExcelOutlined, PlusOutlined, SaveOutlined } from '@ant-design/icons';
-import { read, utils, writeFile } from 'xlsx';
+
 import Box from '@mui/material/Box';
+
 import { Button, Modal, Spin, Layout, Typography } from "antd";
+import { FileExcelOutlined, SaveOutlined } from '@ant-design/icons';
+
 import { api } from '../utils/ApiDirectories';
 import { apiTable } from '../utils/ApiTableOrder';
 import { api as apiOrder } from '../utils/ApiOrders';
@@ -17,10 +17,6 @@ import { api as apiOrder } from '../utils/ApiOrders';
 const { Header, Footer } = Layout;
 const { Text } = Typography;
 
-const MenuItem = styled(MuiMenuItem)({
-  display: 'flex',
-  gap: '0.75rem',
-});
 const year = new Date();
 
 const CreateApplication = () => {
@@ -37,7 +33,11 @@ const CreateApplication = () => {
   // const orderData = useSelector((state) => state.orders.orderName);
 
   const navigate = useNavigate();
-  const { idOrder } = useParams();
+  // const { idApplication } = useParams();
+  const { state } = useLocation();
+
+  console.log('state', state);
+  const idOrder = state.key;
 
   //запрос к БД на выгрузку всех МТР из распоряжения
   const getDataOrder = (idOrder) => {
@@ -278,68 +278,185 @@ const CreateApplication = () => {
   const columns = useMemo(
     () => [
       {
-        accessorKey: 'codeMTR',
-        header: 'Код МТР',
-        grow: false,
-        size: 50,
-        // muiTableHeadCellProps: { style: { color: 'green' } }, //custom props
-        // enableHiding: false, //disable a feature for this column
-      },
-      {
-        accessorKey: 'numberPartMTR',
-        header: 'Номер партии'
-      },
-      {
-        accessorKey: 'nameMTR',
-        header: 'Наименование МТР'
-      },
-      {
-        accessorKey: 'activity',
-        editSelectOptions: dataActivities,
-        editVariant: 'select',
-        header: 'Объект',
-        muiEditTextFieldProps: {
-          required: true,
-          type: 'select',
-          variant: 'outlined',
+      columns: [
+        {
+          accessorKey: 'codeMTR',
+          header: 'Код МТР',
+          grow: false,
+          size: 50,
+          // muiTableHeadCellProps: { style: { color: 'green' } }, //custom props
+          enableEditing: false, //disable a feature for this column
         },
-        grow: false,
-        size: 50,
-      },
+        {
+          accessorKey: 'numberPartMTR',
+          header: 'Номер партии',
+          enableEditing: false,
+        },
+        {
+          accessorKey: 'nameMTR',
+          header: 'Наименование МТР',
+          enableEditing: false,
+        },
+      ], header: "",
+      id: 'lengthWidthHeight',
+    },
       {
-        accessorKey: 'inventoryNumber',
-        header: 'Инвентарный номер объекта'
+        columns: [
+          {
+            accessorKey: 'length',
+            header: 'Длина, м'
+          },
+          {
+            accessorKey: 'width',
+            header: 'Ширина, м'
+          },
+          {
+            accessorKey: 'height',
+            header: 'Высота, м'
+          }],
+          header: "Массогобаритные характеристики",
+          id: 'lengthWidthHeight',
+          muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
       },
       {
         accessorKey: 'dimension',
         editSelectOptions: dimensions,
-        editVariant: 'select',
-
+        // editVariant: 'select',
+        enableEditing: false,
         header: 'Ед.изм.',
         grow: false,
         size: 50,
       },
       {
+        accessorKey: 'activity',
+        editSelectOptions: dataActivities,
+        // editVariant: 'select',
+        header: 'Объект',
+        enableEditing: false,
+        // muiEditTextFieldProps: {
+        //   required: true,
+        //   type: 'select',
+        //   variant: 'outlined',
+        // },
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'inventoryNumber',
+        header: 'Инвентарный номер объекта',
+        enableEditing: false,
+        muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
+      },
+      {
         accessorKey: 'amountMTR',
         header: 'Кол-во',
+        enableEditing: false,
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'massa',
+        header: 'Вес одной единицы',
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'total',
+        header: 'Всего',
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'dateRequest',
+        header: 'Дата заявки на отгрузку',
+        cell: <button>213</button>,
+
+        // grow: false,
+        // size: 150,
+        // cell: info => info.getValue(),
+
+      },
+
+      {
+        accessorKey: 'transport',
+        header: 'Заявка на контейнер/автотранспорт',
+        muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
+        grow: false,
+        size: 150,
+      },
+      {
+        accessorKey: 'dateShipment',
+        header: 'Дата отгрузки',
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'format',
+        header: 'Груз сформирован в контейнер/автотранспорт',
+        muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
+        grow: false,
+        size: 250,
+      },
+      {
+        accessorKey: 'discarded',
+        header: 'Отгружено',
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'remainder',
+        header: 'Остаток',
+        grow: false,
+        size: 50,
+      },
+      {
+        accessorKey: 'transit',
+        header: 'Наименование транзитного или конечного получателя груза',
+        muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
+        grow: false,
+        size: 250,
+      },
+      {
+        columns: [
+          {
+            accessorKey: 'numberM11',
+            header: '№ накладной',
+            grow: false,
+            size: 50,
+          },
+          {
+            accessorKey: 'dateM11',
+            header: 'Дата накладной',
+            grow: false,
+            size: 50,
+          }],
+          header: 'Накладная форма № 11',
+          id: 'm11',
+      },
+      {
+        accessorKey: 'addNote',
+        header: 'Примечание по доставке',
         grow: false,
         size: 50,
       },
       {
         accessorKey: 'filial',
         editSelectOptions: filials,
-        editVariant: 'select',
+        enableEditing: false,
+        // editVariant: 'select',
         header: 'Филиал',
       },
       {
         accessorKey: 'delivery',
         editSelectOptions: deliveries,
-        editVariant: 'select',
-        header: 'Режим доставки МТР'
+        // editVariant: 'select',
+        enableEditing: false,
+        header: 'Режим доставки МТР',
       },
       {
         accessorKey: 'note',
-        header: 'Примечание'
+        header: 'Примечание',
+        enableEditing: false,
       },
       // {
       //   accessorFn: (originalRow) => parseInt(originalRow.age), //alternate way
@@ -367,18 +484,47 @@ const CreateApplication = () => {
     positionActionsColumn: 'last', //доп кнопки в конце строк
     positionToolbarAlertBanner: "bottom",
     muiEditTextFieldProps: { variant: 'outlined' }, //отображение input
-    onCreatingRowSave: handleSaveNewRow, // функцию добавления строки
     onEditingRowSave: handleEditRow,    // функцию редактирования строки
     enableDensityToggle: false,
     enableColumnActions: false,
     enableSorting: false, //отключение сортировки по столбцам
     localization: MRT_Localization_RU,
     positionCreatingRow: "top",
+    // muiTableHeadCellProps: {align: 'center', fontSize: '0.1 rem',  border: '1px solid rgba(224,224,224,1)'}, //выравнивание шапки по центру
+    uiTableBodyCellProps: {
+      sx: {
+        p: '2px 16px'
+      }
+    },
+    muiTableBodyRowProps: {
+      sx: {
+        height: '10px'
+      }
+    },
     initialState: {
       columnPinning: { right: ['mrt-row-actions'] },
       density: 'compact',
       pagination: { pageIndex: 0, pageSize: 10 },
     },
+    muiTableHeadCellProps: {            //выравнивание шапки по центру и отрисовка границ
+      align: 'center',
+      sx: theme => ({
+        borderRight: '1px solid rgba(224,224,224,1)',
+        color: theme.palette.text.primary,
+      })
+    },
+    // displayColumnDefOptions: {
+    //   'mrt-row-actions': {
+    //     muiTableHeadCellProps: {
+    //       sx: {
+    //         align: 'center',
+    //         fontSize: '0.7 rem',
+    //         border: '1px solid rgba(224,224,224,1)'
+    //         // fontStyle: 'italic'
+    //       }
+    //     },
+    //   },
+    // },
     // enableColumnOrdering: false, //enable a feature for all columns
     // enableGlobalFilter: false, //turn off a feature
 
@@ -394,26 +540,26 @@ const CreateApplication = () => {
         minHeight: '500px',
       },
     },
-    renderRowActionMenuItems: ({
-      closeMenu,
-      row
-    }) => ([
-      <MenuItem key={1} onClick={() => {
-        deleteRow(row);
-        closeMenu();
-      }}>
-        <DeleteIcon /> Удалить
-      </MenuItem>]),
+    // renderRowActionMenuItems: ({
+    //   closeMenu,
+    //   row
+    // }) => ([
+    //   <MenuItem key={1} onClick={() => {
+    //     deleteRow(row);
+    //     closeMenu();
+    //   }}>
+    //     <DeleteIcon /> Удалить
+    //   </MenuItem>]),
 
-    renderToolbarAlertBannerContent: ({table}) =>
-    <Box sx={{
-      display: 'flex',
-      gap: '10px'
-    }}>
-      <Button color="error" variant="contained" onClick={() => deleteSelectRow(table.getSelectedRowModel().rows)} >
-        Удалить выбранные строки
-      </Button>
-    </Box>,
+    // renderToolbarAlertBannerContent: ({table}) =>
+    // <Box sx={{
+    //   display: 'flex',
+    //   gap: '10px'
+    // }}>
+    //   <Button color="error" variant="contained" onClick={() => deleteSelectRow(table.getSelectedRowModel().rows)} >
+    //     Удалить выбранные строки
+    //   </Button>
+    // </Box>,
 
     muiTableProps: ({
       sx: {
@@ -428,20 +574,20 @@ const CreateApplication = () => {
         {saveData && <span>&nbsp;Данные сохранены</span>}
       </Box>
     ),
-    renderTopToolbarCustomActions: ({ table }) => (
-      <>
-        <Box
-          sx={{
-            display: 'flex',
-            gap: '16px',
-            padding: '8px',
-            flexWrap: 'wrap',
-          }}
-        >
-          <Button onClick={() => table.setCreatingRow(true)} icon={<PlusOutlined />}>Добавить строку</Button>
-        </Box>
-      </>
-    ),
+    // renderTopToolbarCustomActions: ({ table }) => (
+    //   <>
+    //     <Box
+    //       sx={{
+    //         display: 'flex',
+    //         gap: '16px',
+    //         padding: '8px',
+    //         flexWrap: 'wrap',
+    //       }}
+    //     >
+    //       <Button onClick={() => table.setCreatingRow(true)} icon={<PlusOutlined />}>Добавить строку</Button>
+    //     </Box>
+    //   </>
+    // ),
   });
 
   //note: you can also pass table options as props directly to <MaterialReactTable /> instead of using useMaterialReactTable
@@ -467,9 +613,9 @@ const CreateApplication = () => {
           }}
         >
           <Button type="primary" onClick={showModal} >Выход</Button>
-          <Text type="success">Распоряжение № {orderData?.id} от {orderData?.createdAt}</Text>
+          <Text type="success">Приложение на основании Распоряжения № {orderData?.id} от {orderData?.createdAt}</Text>
           <Button onClick={handleExportData} icon={<FileExcelOutlined />}>Выгрузить в Excel</Button>
-          <Button icon={<DownloadOutlined />}><label htmlFor="fileImport">Импорт из Excel</label></Button>
+          {/* <Button icon={<DownloadOutlined />}><label htmlFor="fileImport">Импорт из Excel</label></Button> */}
           {fileName && <span>&nbsp;{fileName} загружен</span>}
           <input id="fileImport" type="file" name='file' style={{ display: "none" }} onChange={handleImportData}></input>
         </Header>
@@ -494,7 +640,7 @@ const CreateApplication = () => {
             </>
           )}
         >
-          <p>Сохранить Распоряжение?</p>
+          <p>Сохранить информацию по приложению?</p>
         </Modal>
       </Layout>
     </>

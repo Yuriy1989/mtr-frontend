@@ -10,7 +10,7 @@ class Api {
     const user = 2;
     const dataTest = {
      user,
-     idOrder: data,
+     order: data,
     }
     console.log('dataTest', dataTest);
     return fetch(`${this._baseUrl}/applications`, {
