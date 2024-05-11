@@ -18,6 +18,8 @@ import { api } from '../utils/ApiDirectories';
 import { apiTable } from '../utils/ApiTableOrder';
 import { api as apiOrder } from '../utils/ApiOrders';
 
+import DateCell from '../components/dateCell/dateCell';
+
 const { Header, Footer } = Layout;
 const { Text } = Typography;
 
@@ -373,13 +375,7 @@ const CreateApplication = () => {
       {
         accessorKey: 'date',
         header: 'DATE',
-        cell: () => {
-          return    <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <DemoContainer components={['DatePicker']}>
-            <DatePicker label="Basic date picker" />
-          </DemoContainer>
-        </LocalizationProvider>
-        }
+        cell: DateCell,
 
       },
 
