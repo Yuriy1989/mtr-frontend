@@ -57,9 +57,9 @@ const Application = () => {
           <NavLink to={`/order/${record.idOrder}`}>Просмотр</NavLink>
           <NavLink >
             {({ match }) => (
-              <button onClick={() => handleCreateApplication(record.idOrder)}>
+              <Button onClick={() => handleCreateApplication(record.idOrder)}>
                 Сформировать приложение
-              </button>
+              </Button>
             )}
           </NavLink>
         </Space>

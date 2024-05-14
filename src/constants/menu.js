@@ -13,10 +13,6 @@ const menuLevel_2_Orders = [
         'name': 'Просмотр',
         'url':'/showOrders'
     },
-    {
-        'name': 'Печать',
-        'url':'/users'
-    },
 ];
 
 export const menu_CreateOrders = [
@@ -34,16 +30,22 @@ export const menu_CreateOrders = [
 
 const menuLevel_2_Apllication = [
   {
-      'name': 'Создать',
+      'name': 'Сформировать',
       'url':'/application'
   },
   {
       'name': 'Просмотр',
-      'url':'/showApplication'
+      'url':'/showApplications'
+  },
+];
+const menuLevel_2_PDO = [
+  {
+      'name': 'Приложение № 3',
+      'url':'/application3'
   },
   {
-      'name': 'Печать',
-      'url':'/printApllication'
+      'name': 'Другие',
+      'url':'/showApplication'
   },
 ];
 export const menuLevel_2_Directories = [
@@ -95,13 +97,13 @@ export const OBJECT_MENU = [
     },
     {
         'icon': FileTextOutlined,
-        'nameMenu': 'Приложение № 3',
+        'nameMenu': 'Движение МТР',
         'menuLevel_2': menuLevel_2_Apllication,
     },
     {
         'icon': FileTextOutlined,
         'nameMenu': 'Отчеты',
-        'menuLevel_2': menuLevel_2_Orders,
+        'menuLevel_2': menuLevel_2_PDO,
     },
     {
         'icon': FileTextOutlined,

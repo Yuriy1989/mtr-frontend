@@ -12,8 +12,8 @@ const ShowOrders = () => {
   const columns = [
     {
       title: '№',
-      dataIndex: 'id',
-      key: 'id',
+      dataIndex: 'number',
+      key: 'number',
     },
     {
       title: 'Распоряжение',
@@ -50,7 +50,7 @@ const ShowOrders = () => {
       key: 'action',
       render: (_, record) => (
         <Space size="middle">
-          <NavLink to={`/order/${record.idOrder}`}>Просмотр {record.idOrder}</NavLink>
+          <NavLink to={`/order/${record.idOrder}`}>Просмотр</NavLink>
           <NavLink to={`/order/${record.idOrder}`}>Удалить</NavLink>
           <NavLink to={`/order/${record.idOrder}`}>Распечатать</NavLink>
         </Space>
@@ -78,9 +78,10 @@ const ShowOrders = () => {
     apiOrder.getOrders()
       .then(res => {
         console.log('res', res);
-        const formattedOrders = res.map((item) => {
+        const formattedOrders = res.map((item, index) => {
           var date = new Date(item.createdAt);
           return {
+            number: index + 1,
             id: item.id,
             idOrder: item.id,
             key: uuidv4(),

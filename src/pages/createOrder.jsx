@@ -339,7 +339,7 @@ const CreateOrder = () => {
       },
       {
         accessorKey: 'note',
-        header: 'Примечание'
+        header: 'Примечание',
       },
       // {
       //   accessorFn: (originalRow) => parseInt(originalRow.age), //alternate way

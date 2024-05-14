@@ -28,12 +28,10 @@ const Order = () => {
     apiOrder.getOrders()
       .then(res => {
         //запрос на проверку номера распоряжения, для исключения дублей
-        console.log('getOrders',res);
       })
       .then(res => {
         apiOrder.createOrder(values)
         .then(res => {
-          console.log('res', res);
           dispatch(createOrder(res));
           navigate(`/order/${res.id}`);
           // getActivities();

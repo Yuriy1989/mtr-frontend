@@ -185,7 +185,7 @@ const CreateApplicationTan = () => {
             <ChakraProvider theme={theme}>
               <Box maxW={1000} mx="auto" px={6} pt={2} fontSize="sm">
                 {/* <Heading mb={10}>TanStack Table</Heading> */}
-                {tableData.length>2 && <TableApplication datasTable={ tableData } /> }
+                {<TableApplication datasTable={ tableData } /> }
               </Box>
             </ChakraProvider>
           </>

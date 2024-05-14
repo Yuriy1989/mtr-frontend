@@ -1,24 +1,20 @@
 import { useMemo, useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { read, utils, writeFile } from 'xlsx';
 
 import { MaterialReactTable, useMaterialReactTable } from 'material-react-table';
 import { MRT_Localization_RU } from 'material-react-table/locales/ru';
 
 import Box from '@mui/material/Box';
-import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { DemoContainer } from '@mui/x-date-pickers/internals/demo';
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 
-import { Button, Modal, Spin, Layout, Typography } from "antd";
+import { Button, Modal, Spin, Layout, Typography, DatePicker } from "antd";
 import { FileExcelOutlined, SaveOutlined } from '@ant-design/icons';
 
 import { api } from '../utils/ApiDirectories';
 import { apiTable } from '../utils/ApiTableOrder';
+import { api as apiTableApplication } from '../utils/ApiTableApplication';
+import { api as apiApplication } from '../utils/ApiApplications';
 import { api as apiOrder } from '../utils/ApiOrders';
-
-import DateCell from '../components/dateCell/dateCell';
 
 const { Header, Footer } = Layout;
 const { Text } = Typography;
@@ -30,20 +26,25 @@ const CreateApplication = () => {
   const [deliveries, setDeliveries] = useState([]); //режимы доставки
   const [filials, setFilials] = useState([]); //филиалы
   const [dimensions, setDimensions] = useState([]); //единицы измерений
-  const [tableData, setTableData] = useState([]) //данные из таблицы
+  const [tableData, setTableData] = useState([]) //данные из таблицы по распоряжению
+  const [tableApplicationData, setTableApplicationData] = useState([]) //данные из таблицы по распоряжению
   const [saveData, setSaveData] = useState(false); //вывод сообщения о том, что данные сохранены в БД
   const [load, setLoad] = useState(false); //загрузка
   const [fileName, setFileName] = useState() //файл импорта
   const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
-  const [orderData, setOrderData] = useState({});
+  const [orderData, setOrderData] = useState({}); //информация о распоряжении
+  const [applicationData, setApplicationData] = useState({}); //информация о движение МТР
   // const orderData = useSelector((state) => state.orders.orderName);
 
   const navigate = useNavigate();
-  // const { idApplication } = useParams();
+  const { idApplication } = useParams();
   const { state } = useLocation();
 
-  console.log('state', state);
+  // console.log('state', state);
   const idOrder = state.key;
+
+  // console.log('tableApplicationData', tableApplicationData);
+  // console.log('tableData', tableData);
 
   //запрос к БД на выгрузку всех МТР из распоряжения
   const getDataOrder = (idOrder) => {
@@ -53,7 +54,69 @@ const CreateApplication = () => {
         setOrderData(res);
         apiTable.getTableOrder(idOrder)
           .then(res => {
-            setTableData(res);
+            res.forEach((item, index) => {
+              item.number = index + 1;
+              item.lengthObject = null;
+              item.width = null;
+              item.height = null;
+              item.massa = null;
+              item.dateRequest = null;
+              item.transport = null;
+              item.dateShipment = null;
+              item.format = null;
+              item.discarded = null;
+              item.remainder = null;
+              item.transit = null;
+              item.numberM11 = null;
+              item.dateM11 = null;
+              item.addNote = null;
+              item.tableOrder = item.id;
+              item.application = idApplication;
+            })
+
+            const newData = res.map(obj => {
+              const {id, ...rest} = obj;
+              return Object.fromEntries(Object.entries(rest));
+            })
+
+            // console.log('res in db', newData);
+            setTableData(newData);
+            setLoad(false);
+          })
+      })
+  }
+
+  //запрос к БД на выгрузку всех МТР по движению МТР
+  const getDataApplicationId = (idApplication) => {
+    setLoad(true);
+    apiApplication.getApplicationById(idApplication)
+      .then(res => {
+        // console.log('getDataApplicationId', res);
+        apiTableApplication.getTableApplicationById(idApplication)
+          .then(res => {
+            // console.log('getTableApplicationById',res);
+            res.forEach((item, index) => {
+              item.activity = item.tableOrder.activity;
+              item.nameMTR =  item.tableOrder.nameMTR;
+              item.amountMTR = item.tableOrder.amountMTR;
+              item.codeMTR = item.tableOrder.codeMTR;
+              item.delivery = item.tableOrder.delivery;
+              item.dimension = item.tableOrder.dimension;
+              item.filial = item.tableOrder.filial;
+              item.inventoryNumber = item.tableOrder.inventoryNumber;
+              item.note = item.tableOrder.note;
+              item.numberPartMTR = item.tableOrder.numberPartMTR;
+              item.tableOrder = item.id;
+              item.application = idApplication;
+            })
+
+            // const newData = res.map(obj => {
+            //   const {id, ...rest} = obj;
+            //   return Object.fromEntries(Object.entries(rest));
+            // })
+
+            // console.log('res in db', newData);
+            setTableApplicationData(res);
             setLoad(false);
           })
       })
@@ -87,18 +150,35 @@ const CreateApplication = () => {
   const handleSaveDB = async () => {
     setLoad(true);
 
-    //добавление каждому объекту id распоряжения
-    tableData.map((item) => {
-      item.order = idOrder;
+    const newData = tableData.map(obj => {
+      const {
+        activity,
+        delivery,
+        amountMTR,
+        codeMTR,
+        createdAt,
+        updatedAt,
+        dimension,
+        filial,
+        inventoryNumber,
+        nameMTR,
+        numberPartMTR,
+        note,
+        number,
+        ...rest} = obj;
+      return Object.fromEntries(Object.entries(rest));
     })
 
-    let patchData = tableData.filter(item => item.id);
-    let updateData = tableData.filter(item => !item.id);
+
+    let patchData = newData.filter(item => item.id);
+    let updateData = newData.filter(item => !item.id);
+    console.log('patchData', patchData);
+    console.log('updateData', updateData);
 
     try {
       const promises = [
-        ...patchData.map(item => apiTable.patchTableOrder(item)),
-        ...updateData.map(item => apiTable.createTableOrder(item))
+        ...patchData.map(item => apiTableApplication.patchTableApplication(item)),
+        ...updateData.map(item => apiTableApplication.createTableApplication(item))
       ];
 
       await Promise.all(promises);
@@ -284,50 +364,26 @@ const CreateApplication = () => {
   const columns = useMemo(
     () => [
       {
-      columns: [
-        {
-          accessorKey: 'codeMTR',
-          header: 'Код МТР',
-          grow: false,
-          size: 50,
-          // muiTableHeadCellProps: { style: { color: 'green' } }, //custom props
-          enableEditing: false, //disable a feature for this column
-        },
-        {
-          accessorKey: 'numberPartMTR',
-          header: 'Номер партии',
-          enableEditing: false,
-        },
-        {
-          accessorKey: 'nameMTR',
-          header: 'Наименование МТР',
-          enableEditing: false,
-        },
-      ], header: "",
-      id: 'lengthWidthHeight',
-    },
+        accessorKey: 'codeMTR',
+        header: 'Код МТР',
+        grow: false,
+        size: 50,
+        // muiTableHeadCellProps: { style: { color: 'green' } }, //custom props
+        enableEditing: false, //disable a feature for this column
+      },
       {
-        columns: [
-          {
-            accessorKey: 'length',
-            header: 'Длина, м'
-          },
-          {
-            accessorKey: 'width',
-            header: 'Ширина, м'
-          },
-          {
-            accessorKey: 'height',
-            header: 'Высота, м'
-          }],
-          header: "Массогобаритные характеристики",
-          id: 'lengthWidthHeight',
-          muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
+        accessorKey: 'numberPartMTR',
+        header: 'Номер партии',
+        enableEditing: false,
+      },
+      {
+        accessorKey: 'nameMTR',
+        header: 'Наименование МТР',
+        enableEditing: false,
       },
       {
         accessorKey: 'dimension',
         editSelectOptions: dimensions,
-        // editVariant: 'select',
         enableEditing: false,
         header: 'Ед.изм.',
         grow: false,
@@ -336,14 +392,8 @@ const CreateApplication = () => {
       {
         accessorKey: 'activity',
         editSelectOptions: dataActivities,
-        // editVariant: 'select',
         header: 'Объект',
         enableEditing: false,
-        // muiEditTextFieldProps: {
-        //   required: true,
-        //   type: 'select',
-        //   variant: 'outlined',
-        // },
         grow: false,
         size: 50,
       },
@@ -361,6 +411,41 @@ const CreateApplication = () => {
         size: 50,
       },
       {
+        accessorKey: 'filial',
+        editSelectOptions: filials,
+        enableEditing: false,
+        header: 'Филиал',
+      },
+      {
+        accessorKey: 'delivery',
+        editSelectOptions: deliveries,
+        enableEditing: false,
+        header: 'Режим доставки МТР',
+      },
+      {
+        accessorKey: 'note',
+        header: 'Примечание',
+        enableEditing: false,
+      },
+      {
+        columns: [
+          {
+            accessorKey: 'lengthObject',
+            header: 'Длина, м'
+          },
+          {
+            accessorKey: 'width',
+            header: 'Ширина, м'
+          },
+          {
+            accessorKey: 'height',
+            header: 'Высота, м'
+          }],
+          header: "Массогобаритные характеристики",
+          id: 'lengthWidthHeight',
+          muiTableHeadCellProps: { style: { fontSize: 12 } }, //размер шрифта
+      },
+      {
         accessorKey: 'massa',
         header: 'Вес одной единицы',
         grow: false,
@@ -372,13 +457,6 @@ const CreateApplication = () => {
         grow: false,
         size: 50,
       },
-      {
-        accessorKey: 'date',
-        header: 'DATE',
-        cell: DateCell,
-
-      },
-
       {
         accessorKey: 'transport',
         header: 'Заявка на контейнер/автотранспорт',
@@ -441,31 +519,12 @@ const CreateApplication = () => {
         grow: false,
         size: 50,
       },
-      {
-        accessorKey: 'filial',
-        editSelectOptions: filials,
-        enableEditing: false,
-        // editVariant: 'select',
-        header: 'Филиал',
-      },
-      {
-        accessorKey: 'delivery',
-        editSelectOptions: deliveries,
-        // editVariant: 'select',
-        enableEditing: false,
-        header: 'Режим доставки МТР',
-      },
-      {
-        accessorKey: 'note',
-        header: 'Примечание',
-        enableEditing: false,
-      },
       // {
       //   accessorFn: (originalRow) => parseInt(originalRow.age), //alternate way
       //   id: 'age', //id required if you use accessorFn instead of accessorKey
       //   header: 'Age',
       //   // Header: <i style={{ color: 'red' }}>Age</i>, //optional custom markup
-      //   // Cell: ({ cell }) => <i>{cell.getValue().toLocaleString()}</i>, //optional custom cell render
+      //   Cell: ({ cell }) => <DatePicker/>, //optional custom cell render
       // },
     ],
     [dataActivities, deliveries, dimensions, filials],
@@ -474,13 +533,13 @@ const CreateApplication = () => {
   //pass table options to useMaterialReactTable
   const table = useMaterialReactTable({
     columns,
-    data: tableData, //must be memoized or stable (useState, useMemo, defined outside of this component, etc.)
+    data: tableApplicationData.length > 1 ? tableApplicationData : tableData,
     // createDisplayMode: 'row',
     // editDisplayMode: 'table',
     enableEditing: true,
     enableColumnPinning: true,
     enableRowNumbers: true,      //автоматическая нумерация строк
-    enableRowSelection: true,    //чекбоксы для строк
+    // enableRowSelection: true,    //чекбоксы для строк
     enableRowActions: true,      //баннер для чекбоксов внизу
     enableStickyHeader: true,    //закрепить шапку
     positionActionsColumn: 'last', //доп кнопки в конце строк
@@ -504,7 +563,8 @@ const CreateApplication = () => {
       }
     },
     initialState: {
-      columnPinning: { right: ['mrt-row-actions'] },
+      columnPinning: { right: ['mrt-row-actions'] }, //закрепить столбцы
+      columnVisibility: { codeMTR: false, numberPartMTR: false, activity: false, inventoryNumber: false, }, //скрытие столбцов
       density: 'compact',
       pagination: { pageIndex: 0, pageSize: 10 },
     },
@@ -597,20 +657,16 @@ const CreateApplication = () => {
 
   useEffect(() => {
     getDataOrder(idOrder);
-    getActivities();
-    getDeliveriesAll();
-    getFilialsAll();
-    getDimensionsAll();
+    getDataApplicationId(idApplication);
+    // getActivities();
+    // getDeliveriesAll();
+    // getFilialsAll();
+    // getDimensionsAll();
   }, [])
 
   return (
     <>
       <Layout>
-      <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <DemoContainer components={['DatePicker']}>
-        <DatePicker label="Basic date picker" />
-      </DemoContainer>
-    </LocalizationProvider>
         <Header
           style={{
             display: 'flex',
@@ -620,7 +676,7 @@ const CreateApplication = () => {
           }}
         >
           <Button type="primary" onClick={showModal} >Выход</Button>
-          <Text type="success">Приложение на основании Распоряжения № {orderData?.id} от {orderData?.createdAt}</Text>
+          <Text type="success">Движение МТР на основании Распоряжения № {orderData?.id} от {orderData?.createdAt}</Text>
           <Button onClick={handleExportData} icon={<FileExcelOutlined />}>Выгрузить в Excel</Button>
           {/* <Button icon={<DownloadOutlined />}><label htmlFor="fileImport">Импорт из Excel</label></Button> */}
           {fileName && <span>&nbsp;{fileName} загружен</span>}
@@ -647,7 +703,7 @@ const CreateApplication = () => {
             </>
           )}
         >
-          <p>Сохранить информацию по приложению?</p>
+          <p>Сохранить информацию по движению МТР?</p>
         </Modal>
       </Layout>
     </>
