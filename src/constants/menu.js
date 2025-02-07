@@ -92,6 +92,12 @@ export const OBJECT_MENU = [
     },
     {
         'icon': FileDoneOutlined,
+        'nameMenu': 'Служебные записки',
+        'menuLevel_2': [],
+        'url': '/zapiska'
+    },
+    {
+        'icon': FileDoneOutlined,
         'nameMenu': 'Распоряжения',
         'menuLevel_2': menuLevel_2_Orders,
     },

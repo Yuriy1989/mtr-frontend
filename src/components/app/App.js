@@ -19,35 +19,44 @@ import NotFound from '../../pages/not-found';
 import CreateApplicationTan from '../../pages/createApplicationTan';
 import ShowApplications from '../../pages/showApplication';
 import Application3 from '../../pages/application3';
+import { createContext, useState } from 'react';
+import Zapiska from '../../pages/zapiska';
+import CreateZapiska from '../../pages/createZapiska';
+export const TextContext = createContext('light');
 
 function App() {
+  const [userAuth, setUserAuth] = useState('8898');
+
   return (
     <>
-      <Routes>
-        <Route path='/' element={< LayoutMain />}>
-          <Route index element={<Main />} />
-          <Route path='/users' element={<Users />} />
-          <Route path='/departments' element={<Departments />} />
-          <Route path='/filials' element={<Filials />} />
-          <Route path='/storages' element={<Storages />} />
-          <Route path='/regions' element={<Regions />} />
-          <Route path='/deliveries' element={<Deliveries />} />
-          <Route path='/dimensions' element={<Dimensions />} />
-          <Route path='/activities' element={<Activities />} />
-          <Route path='/order' element={<Order />} />
-          <Route path='/showOrders' element={<ShowOrders />} />
-          <Route path='/showApplications' element={<ShowApplications />} />
-          <Route path='/Application' element={<Application />} />
-        </Route>
-        <Route path='/login' element={<Login />} />
-        {/* <Route path='/app/:idApplication' element={<CreateApplication />} /> */}
-        <Route path="/application/:idApplication" element={<CreateApplication />}/>
-        <Route path='/application3' element={<Application3 />} />
-        <Route path="/order/:idOrder" element={<CreateOrder />}/>
-        <Route path="/tan" element={<CreateApplicationTan />}/>
-        <Route path='*' element={<NotFound />}></Route>
-
-      </Routes>
+      <TextContext.Provider value={userAuth}>
+        <Routes>
+          <Route path='/' element={< LayoutMain />}>
+            <Route index element={<Main />} />
+            <Route path='/users' element={<Users />} />
+            <Route path='/departments' element={<Departments />} />
+            <Route path='/filials' element={<Filials />} />
+            <Route path='/storages' element={<Storages />} />
+            <Route path='/regions' element={<Regions />} />
+            <Route path='/deliveries' element={<Deliveries />} />
+            <Route path='/dimensions' element={<Dimensions />} />
+            <Route path='/activities' element={<Activities />} />
+            <Route path='/order' element={<Order />} />
+            <Route path='/zapiska' element={<Zapiska />} />
+            <Route path='/showOrders' element={<ShowOrders />} />
+            <Route path='/showApplications' element={<ShowApplications />} />
+            <Route path='/Application' element={<Application />} />
+          </Route>
+          <Route path='/login' element={<Login />} />
+          {/* <Route path='/app/:idApplication' element={<CreateApplication />} /> */}
+          <Route path="/application/:idApplication" element={<CreateApplication />}/>
+          <Route path='/application3' element={<Application3 />} />
+          <Route path='/createZapiska' element={<CreateZapiska />} />
+          <Route path="/order/:idOrder" element={<CreateOrder />}/>
+          <Route path="/tan" element={<CreateApplicationTan />}/>
+          <Route path='*' element={<NotFound />}></Route>
+        </Routes>
+      </ TextContext.Provider>
     </>
   );
 }

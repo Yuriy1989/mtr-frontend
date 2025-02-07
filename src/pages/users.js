@@ -4,9 +4,10 @@ import SubmitButton from '../components/button/Button';
 import EditableCell from '../components/editTableCell/EditTableCell';
 import { api } from '../utils/ApiDirectories';
 import { apiUsers } from '../utils/ApiUsers';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import TableDirectories from '../components/dataTable/DataTable';
 import { v4 as uuidv4 } from 'uuid';
+import {TextContext} from '../components/app/App';
 
 const { Option } = Select;
 
@@ -205,6 +206,10 @@ const Users = () => {
       })
       .catch((err) => console.log(err));
   }
+
+  // eslint-disable-next-line no-undef
+  const userAuth = useContext(TextContext);
+  console.log('userAuth', userAuth);
 
   useEffect(() => {
     getDepartmentsAll();
