@@ -22,6 +22,7 @@ import Application3 from '../../pages/application3';
 import { createContext, useState } from 'react';
 import Zapiska from '../../pages/zapiska';
 import CreateZapiska from '../../pages/createZapiska';
+import CreateZapiskaFromImport from '../../pages/createZapiskaFromImport';
 export const TextContext = createContext('light');
 
 function App() {
@@ -52,6 +53,7 @@ function App() {
           <Route path="/application/:idApplication" element={<CreateApplication />}/>
           <Route path='/application3' element={<Application3 />} />
           <Route path='/createZapiska' element={<CreateZapiska />} />
+          <Route path='/createZapiskaFromImport' element={<CreateZapiskaFromImport />} />
           <Route path="/order/:idOrder" element={<CreateOrder />}/>
           <Route path="/tan" element={<CreateApplicationTan />}/>
           <Route path='*' element={<NotFound />}></Route>

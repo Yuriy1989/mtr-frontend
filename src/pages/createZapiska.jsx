@@ -701,7 +701,7 @@ const CreateZapiska = () => {
               Выгрузить таблицу в Excel
             </Button>
             <Button icon={<DownloadOutlined />}>
-              <label htmlFor="fileImport">Импорт из Excel</label>
+              <label htmlFor="fileImport">Импорт из Excel1</label>
             </Button>
           </div>
 

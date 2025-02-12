@@ -38,6 +38,21 @@ const menuLevel_2_Apllication = [
       'url':'/showApplications'
   },
 ];
+
+const menuLevel_2_Request = [
+  {
+      'name': 'На рассмотрении',
+      'url':'/application'
+  },
+  {
+      'name': 'На согласовании',
+      'url':'/showApplications'
+  },
+  {
+    'name': 'Реестр',
+    'url':'/showApplications'
+  },
+];
 const menuLevel_2_PDO = [
   {
       'name': 'Приложение № 3',
@@ -81,6 +96,10 @@ export const menuLevel_2_Directories = [
         'name': 'Единицы изменения',
         'url':'/dimensions'
     },
+    {
+      'name': 'Импорт данных',
+      'url':'/importData'
+    },
 ];
 
 export const OBJECT_MENU = [
@@ -105,6 +124,11 @@ export const OBJECT_MENU = [
         'icon': FileTextOutlined,
         'nameMenu': 'Движение МТР',
         'menuLevel_2': menuLevel_2_Apllication,
+    },
+    {
+      'icon': FileTextOutlined,
+      'nameMenu': 'Заявки на автотранспорт',
+      'menuLevel_2': menuLevel_2_Request,
     },
     {
         'icon': FileTextOutlined,

@@ -264,16 +264,6 @@ const Main = () => {
           <Typography variant="h6">Линейный график (Количество по времени)</Typography>
           <Line data={chartData.line} />
         </Card>
-
-        <Card style={{ width: '400px', padding: '20px' }}>
-          <Typography variant="h6">Радарный график</Typography>
-          <Radar data={chartData.radar} />
-        </Card>
-
-        <Card style={{ width: '400px', padding: '20px' }}>
-          <Typography variant="h6">Круговая диаграмма (Транспорт)</Typography>
-          <Pie data={chartData.pie} />
-        </Card>
       </div>
     </div>
   );
