@@ -8,18 +8,12 @@ import {
   Space,
   Table,
   Tabs,
-  Typography,
   Spin,
 } from "antd";
 import { DownloadOutlined, PlusSquareOutlined } from "@ant-design/icons";
-import { v4 as uuidv4 } from "uuid";
-import { read, utils, } from "xlsx";
-import { api } from "../utils/ApiDirectories";
-import { apiZapiski } from "../utils/ApiZapiski";
+import { api } from "../utils/ApiImportVL06";
 import { createOrder } from "../services/store/slices/orderSlice";
 import TableZapiska from "../components/tableZapiska/tableZapiska";
-
-const { Text } = Typography;
 
 const Zapiska = () => {
   const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии служебной записки
@@ -63,68 +57,30 @@ const Zapiska = () => {
     },
   ];
 
-  // вывод ошибок в консоль в случае пустых input,
-  // но тут кнопка не активна пока не будет заполнены все input
-  const onFinishFailed = (errorInfo) => {
-    console.error("Failed", errorInfo);
-  };
-
-  // запрос к бекенду для создания новой служебной записки
-  const onFinish = useCallback((values) => {
-    apiZapiski
-      .getOrders()
-      .then((res) => {
-        //запрос на проверку номера новой служебной записки, для исключения дублей
-      })
-      .then((res) => {
-        apiZapiski.createOrder(values).then((res) => {
-          dispatch(createOrder(res));
-          navigate(`/order/${res.id}`);
-          // getActivities();
-        });
-      });
-  }, []);
-
-  const handleCreateZapiska = () => {
-    console.log("create zapiska");
-    navigate("/createZapiska");
-  };
-
-  const onChange = (key) => {
-    console.log(key);
-  };
-
-  //импорт из Excel
-  const handleImportData = async (e) => {
+  //загрузка данных из БД, только не использованных ранее МТР
+  const handleLoadData = async (e) => {
     setLoad(true);
-    const file = e.target.files[0];
-    setFileName(file.name);
     try {
-      // Чтение файла
-      const data = await file.arrayBuffer();
-      const wb = read(data, { cellText: false, cellDates: true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = await api.geMTRFromImportVL06ForZapiski();
 
-      // Преобразование данных из Excel в JSON
-      const jsonData = utils.sheet_to_json(ws, { raw: false });
-
-      // Маппинг колонок на свойства объекта
-      let filterData = jsonData.map((row, i) => ({
+      // Преобразуем массив, заменяя "Id" на "key"
+      const transformedData = data.map((item, i) => ({
+        id: item.id,
         key: i,
-        supply: row["Поставка"], // "Поставка"
-        factory: row["Завод"], // "Завод"
-        storage: row["Склад"], // "Склад"
-        vacationOfTheMaterial: row["Д/Отпуска материала"], // "Д/Отпуска материала"
-        material: row["Материал"], // "Материал"
-        party: row["Партия"], // "Партия"
-        nameMTR: row["Название"], // "Название"
-        basic: row["Базовая ЕИ"], // "Базовая ЕИ" → dimension
-        supplyVolume: row["Объем поставки"], // "Объем поставки" → amountMTR
-        address: row["Имя получателя материала"], // "Имя получателя материала" → filial
-        created: row["Создал"], // "Создал" → note
+        supply: item.supply, // "Поставка"
+        factory: item.factory, // "Завод"
+        storage: item.storage, // "Склад"
+        vacationOfTheMaterial: item.vacationOfTheMaterial, // "Д/Отпуска материала"
+        material: item.material, // "Материал"
+        party: item.party, // "Партия"
+        nameMTR: item.nameMTR, // "Название"
+        basic: item.basic, // "Базовая ЕИ" → dimension
+        supplyVolume: item.supplyVolume, // "Объем поставки" → amountMTR
+        address: item.address, // "Имя получателя материала" → filial
+        created: item.created, // "Создал" → note
       }));
 
-      setTableData(filterData);
+      setTableData(transformedData);
     } catch (error) {
       console.error("Ошибка при импорте данных:", error);
     } finally {
@@ -155,33 +111,21 @@ const Zapiska = () => {
     },
     {
       key: "2",
-      label: "Импорт",
+      label: "Создать",
       children: (
         <>
-          <Space direction="horizontal" size="small" style={{ display: "flex" }}>
-            <Button icon={<DownloadOutlined />} size="small">
-              <label htmlFor="fileImport">Импортировать из VL-06</label>
-            </Button>
+          <Space
+            direction="horizontal"
+            size="small"
+            style={{ display: "flex" }}
+          >
             <Button
-              type="primary"
-              icon={<PlusSquareOutlined />}
+              icon={<DownloadOutlined />}
               size="small"
-              onClick={handleCreateZapiska}
+              onClick={handleLoadData}
             >
-              Добавить в базу
+              Загрузить...
             </Button>
-            {fileName && (
-              <span>
-                &nbsp;{fileName} загружен. <Text type="success">Добавлено {tableData?.length || 0} МТР</Text>
-              </span>
-            )}
-            <input
-              id="fileImport"
-              type="file"
-              name="file"
-              style={{ display: "none" }}
-              onChange={handleImportData}
-            />
           </Space>
 
           {load ? (
@@ -189,18 +133,18 @@ const Zapiska = () => {
           ) : tableData && tableData.length > 0 ? (
             <TableZapiska initialData={tableData} setData={setTableData} />
           ) : (
-            <p>Данные отсутствуют. Загрузите файл для импорта.</p>
+            <p>
+              Данные отсутствуют. Нажмите кнопку "Загрузить" будут загружены
+              данных ранее импортированные из формы VL-06, причем ранее
+              использованные МТР в других служебных записках в данных список не
+              попадут.
+            </p>
           )}
         </>
       ),
     },
   ];
 
-  useEffect(() => {
-
-  }, []);
-
-  console.log("tableData", tableData);
   return (
     <>
       <Divider orientation="left">Служебные записки</Divider>

@@ -1,0 +1,324 @@
+import { useState, useRef } from "react";
+import { SearchOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import {
+  Table,
+  Button,
+  Input,
+  Space,
+  ConfigProvider,
+  Flex,
+  Progress,
+  Tooltip,
+} from "antd";
+import ru_RU from "antd/locale/ru_RU";
+import Highlighter from "react-highlight-words";
+import "./TableVl06.css"; // Подключаем файл стилей
+
+const TableVl06 = ({ initialData }) => {
+  const [tableData, setTableData] = useState(initialData); // Управляем состоянием данных таблицы
+  const [currentPage, setCurrentPage] = useState(1); // Текущая страница
+  const [pageSize, setPageSize] = useState(10); // Размер страницы
+  const [searchText, setSearchText] = useState("");
+  const [searchedColumn, setSearchedColumn] = useState("");
+  const searchInput = useRef(null);
+
+  const handleSearch = (selectedKeys, confirm, dataIndex) => {
+    confirm();
+    setSearchText(selectedKeys[0]);
+    setSearchedColumn(dataIndex);
+  };
+
+  const getColumnSearchProps = (dataIndex) => ({
+    filterDropdown: ({
+      setSelectedKeys,
+      selectedKeys,
+      confirm,
+      clearFilters,
+      close,
+    }) => {
+      const placeholders = {
+        nameMTR: "названию",
+        address: "адресу",
+        supply: "поставке",
+        factory: "заводу",
+        storage: "складу",
+        material: "материалу",
+        party: "партии",
+        basic: "базовой ЕИ",
+        supplyVolume: "объему поставки",
+        created: "создателю",
+      };
+
+      const placeholder = placeholders[dataIndex] || "значению";
+
+      return (
+        <div
+          style={{
+            padding: 8,
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <Input
+            ref={searchInput}
+            placeholder={`Поиск по ${placeholder}`}
+            value={selectedKeys[0]}
+            onChange={(e) =>
+              setSelectedKeys(e.target.value ? [e.target.value] : [])
+            }
+            onPressEnter={() => handleSearch(selectedKeys, confirm, dataIndex)}
+            style={{
+              marginBottom: 8,
+              display: "block",
+            }}
+          />
+          <Space>
+            <Button
+              type="primary"
+              onClick={() => handleSearch(selectedKeys, confirm, dataIndex)}
+              icon={<SearchOutlined />}
+              size="small"
+              style={{
+                width: 90,
+              }}
+            >
+              Поиск
+            </Button>
+            <Button
+              onClick={() => {
+                clearFilters && clearFilters();
+                setSelectedKeys([]);
+                setSearchText("");
+                confirm({ closeDropdown: true });
+              }}
+              size="small"
+              style={{
+                width: 90,
+              }}
+            >
+              Сброс
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              onClick={() => {
+                close();
+              }}
+            >
+              Закрыть
+            </Button>
+          </Space>
+        </div>
+      );
+    },
+    filterIcon: (filtered) => (
+      <SearchOutlined
+        style={{
+          color: filtered ? "#1677ff" : undefined,
+        }}
+      />
+    ),
+    onFilter: (value, record) =>
+      (record[dataIndex] || "")
+        .toString()
+        .toLowerCase()
+        .includes(value.toLowerCase()),
+    filterDropdownProps: {
+      onOpenChange(open) {
+        if (open) {
+          setTimeout(() => searchInput.current?.select(), 100);
+        }
+      },
+    },
+    render: (text) =>
+      searchedColumn === dataIndex ? (
+        <Highlighter
+          highlightStyle={{
+            backgroundColor: "#ffc069",
+            padding: 0,
+          }}
+          searchWords={[searchText]}
+          autoEscape
+          textToHighlight={text ? text.toString() : ""}
+        />
+      ) : (
+        text
+      ),
+  });
+
+  const handlePaginationAfterUpdate = (updatedData) => {
+    setTableData(updatedData);
+    const newTotalPages = Math.ceil(updatedData.length / pageSize);
+
+    // Обновляем текущую страницу, если текущая превышает новое число страниц
+    if (currentPage > newTotalPages) {
+      setCurrentPage(newTotalPages || 1); // Переход на последнюю страницу или первую, если данные отсутствуют
+    }
+  };
+
+  const columns = [
+    {
+      title: "№",
+      dataIndex: "index",
+      key: "index",
+      width: 20,
+      render: (_, __, index) => (currentPage - 1) * pageSize + index + 1, // Сквозная нумерация строк
+      fixed: "left",
+    },
+    {
+      title: "Статус",
+      key: "actions",
+      fixed: "left",
+      width: 100,
+      render: (_, record) => (
+        <Space>
+          {record.zapiska ? (
+            <Tooltip title={`Служебная записка № ${record.zapiska}`}>
+              <InfoCircleOutlined style={{ color: "#1677ff" }} />
+            </Tooltip>
+          ) : (
+            <InfoCircleOutlined style={{ color: "#ccc" }} />
+          )}
+          <Flex
+            vertical
+            gap="small"
+            style={{
+              width: 80,
+            }}
+          >
+            <Progress percent={0} size="small" status="active" />
+          </Flex>
+        </Space>
+      ),
+    },
+    {
+      title: "Название",
+      dataIndex: "nameMTR",
+      key: "nameMTR",
+      width: 300,
+      fixed: "left",
+      sorter: (a, b) => (a.nameMTR || "").localeCompare(b.nameMTR || ""),
+      ...getColumnSearchProps("nameMTR"),
+    },
+    {
+      title: "Имя получателя материала",
+      dataIndex: "address",
+      key: "address",
+      width: 150,
+      fixed: "left",
+      ...getColumnSearchProps("address"),
+      sorter: (a, b) => (a.address || "").localeCompare(b.address || ""),
+    },
+    {
+      title: "Поставка",
+      width: 100,
+      dataIndex: "supply",
+      key: "supply",
+      sorter: (a, b) => (a.supply || "").localeCompare(b.supply || ""),
+      ...getColumnSearchProps("supply"),
+    },
+    {
+      title: "Завод",
+      width: 100,
+      dataIndex: "factory",
+      key: "factory",
+      sorter: (a, b) => (a.factory || "").localeCompare(b.factory || ""),
+      ...getColumnSearchProps("factory"),
+    },
+    {
+      title: "Склад",
+      dataIndex: "storage",
+      key: "storage",
+      width: 100,
+      sorter: (a, b) => (a.storage || "").localeCompare(b.storage || ""),
+      ...getColumnSearchProps("storage"),
+    },
+    {
+      title: "Д/Отпуска материала",
+      dataIndex: "vacationOfTheMaterial",
+      key: "vacationOfTheMaterial",
+      width: 150,
+      sorter: (a, b) =>
+        (a.vacationOfTheMaterial || "").localeCompare(
+          b.vacationOfTheMaterial || ""
+        ),
+      ...getColumnSearchProps("vacationOfTheMaterial"),
+    },
+    {
+      title: "Материал",
+      dataIndex: "material",
+      key: "material",
+      width: 150,
+      sorter: (a, b) => (a.material || "").localeCompare(b.material || ""),
+      ...getColumnSearchProps("material"),
+    },
+    {
+      title: "Партия",
+      dataIndex: "party",
+      key: "party",
+      width: 150,
+      sorter: (a, b) => (a.party || "").localeCompare(b.party || ""),
+      ...getColumnSearchProps("party"),
+    },
+    {
+      title: "Базовая ЕИ",
+      dataIndex: "basic",
+      key: "basic",
+      width: 150,
+      sorter: (a, b) => (a.basic || "").localeCompare(b.basic || ""),
+      ...getColumnSearchProps("basic"),
+    },
+    {
+      title: "Объем поставки",
+      dataIndex: "supplyVolume",
+      key: "supplyVolume",
+      width: 150,
+      defaultSortOrder: "descend",
+      sorter: (a, b) => a.supplyVolume - b.supplyVolume, // Числовая сортировка
+      ...getColumnSearchProps("supplyVolume"),
+    },
+    {
+      title: "Создал",
+      dataIndex: "created",
+      key: "created",
+      width: 110,
+      sorter: (a, b) => (a.created || "").localeCompare(b.created || ""),
+      ...getColumnSearchProps("created"),
+    },
+  ];
+
+  return (
+    <>
+      {initialData && initialData.length > 0 ? (
+        <>
+          <ConfigProvider locale={ru_RU}>
+            <Table
+              className="custom-table" // Применяем стили через className
+              columns={columns}
+              dataSource={initialData}
+              scroll={{
+                x: "max-content",
+                y: 550 /* Уменьшение высоты прокрутки */,
+              }}
+              pagination={{
+                pageSize,
+                size: "small",
+                current: currentPage,
+                onChange: (page, pageSize) => {
+                  setCurrentPage(page);
+                  setPageSize(pageSize);
+                },
+              }}
+              showSorterTooltip={{
+                target: "sorter-icon",
+              }}
+            />
+          </ConfigProvider>
+        </>
+      ) : (
+        <p>Загрузите данные...</p>
+      )}
+    </>
+  );
+};
+
+export default TableVl06;

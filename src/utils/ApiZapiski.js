@@ -5,17 +5,29 @@ class ApiZapiski {
     this._baseUrl = options.baseUrl;
   }
 
-  createTableMtrForZapiski(data) {
+  createZapiski() {
     return fetch(`${this._baseUrl}/zapiski`, {
       method: 'POST',
       headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(data),
+      body: JSON.stringify(),
+    })
+      .then(res => res.ok ? res.json() : Promise.reject(res.status))
+      .catch(console.log)
+  }
+
+  getDataForZapiski() {
+    console.log('1');
+    return fetch(`${this._baseUrl}/vl06`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json'
+      },
     })
       .then(res => res.ok ? res.json() : Promise.reject(res.status))
       .catch(console.log)
   }
 }
 
-export const apiZapiski = new ApiZapiski({
+export const api = new ApiZapiski({
   baseUrl: SERVERNAME
 })

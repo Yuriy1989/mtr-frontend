@@ -23,6 +23,7 @@ import { createContext, useState } from 'react';
 import Zapiska from '../../pages/zapiska';
 import CreateZapiska from '../../pages/createZapiska';
 import CreateZapiskaFromImport from '../../pages/createZapiskaFromImport';
+import ImportVL06 from '../../pages/importVL06';
 export const TextContext = createContext('light');
 
 function App() {
@@ -47,6 +48,7 @@ function App() {
             <Route path='/showOrders' element={<ShowOrders />} />
             <Route path='/showApplications' element={<ShowApplications />} />
             <Route path='/Application' element={<Application />} />
+            <Route path='/importVL06' element={<ImportVL06 />} />
           </Route>
           <Route path='/login' element={<Login />} />
           {/* <Route path='/app/:idApplication' element={<CreateApplication />} /> */}

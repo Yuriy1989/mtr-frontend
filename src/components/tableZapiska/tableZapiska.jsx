@@ -5,8 +5,20 @@ import {
   DeleteOutlined,
   PlusSquareOutlined,
   SearchOutlined,
+  InfoCircleOutlined,
 } from "@ant-design/icons";
-import { Table, Button, Modal, Form, Input, Space, ConfigProvider } from "antd";
+import {
+  Table,
+  Button,
+  Modal,
+  Form,
+  Input,
+  Space,
+  ConfigProvider,
+  Flex,
+  Progress,
+  Tooltip,
+} from "antd";
 import ru_RU from "antd/locale/ru_RU";
 import Highlighter from "react-highlight-words";
 import "./TableZapiska.css"; // Подключаем файл стилей
@@ -28,11 +40,6 @@ const TableZapiska = ({ initialData }) => {
     confirm();
     setSearchText(selectedKeys[0]);
     setSearchedColumn(dataIndex);
-  };
-
-  const handleReset = (clearFilters) => {
-    clearFilters();
-    setSearchText("");
   };
 
   const getColumnSearchProps = (dataIndex) => ({
@@ -104,19 +111,6 @@ const TableZapiska = ({ initialData }) => {
             >
               Сброс
             </Button>
-            {/* <Button
-              type="link"
-              size="small"
-              onClick={() => {
-                confirm({
-                  closeDropdown: false,
-                });
-                setSearchText(selectedKeys[0]);
-                setSearchedColumn(dataIndex);
-              }}
-            >
-              Фильтр
-            </Button> */}
             <Button
               type="link"
               size="small"
@@ -245,25 +239,24 @@ const TableZapiska = ({ initialData }) => {
       fixed: "left",
     },
     {
-      title: "Действия",
+      title: "Статус",
       key: "actions",
       fixed: "left",
       width: 100,
       render: (_, record) => (
         <Space>
-          <Button
-            size="small"
-            shape="circle"
-            icon={<EditOutlined />}
-            onClick={() => onEdit(record)}
-          />
-          <Button
-            size="small"
-            danger
-            shape="circle"
-            icon={<DeleteOutlined />}
-            onClick={() => onDeleteRow(record.key)}
-          />
+          <Tooltip title="prompt text">
+            <InfoCircleOutlined />
+          </Tooltip>
+          <Flex
+            vertical
+            gap="small"
+            style={{
+              width: 80,
+            }}
+          >
+            <Progress percent={0} size="small" status="active"/>
+          </Flex>
         </Space>
       ),
     },
@@ -291,25 +284,34 @@ const TableZapiska = ({ initialData }) => {
       dataIndex: "supply",
       key: "supply",
       sorter: (a, b) => (a.supply || "").localeCompare(b.supply || ""),
+      ...getColumnSearchProps("supply"),
     },
     {
       title: "Завод",
       width: 100,
       dataIndex: "factory",
       key: "factory",
+      sorter: (a, b) => (a.factory || "").localeCompare(b.factory || ""),
+      ...getColumnSearchProps("factory"),
     },
     {
       title: "Склад",
       dataIndex: "storage",
       key: "storage",
       width: 100,
-      sorter: (a, b) => a.storage.localeCompare(b.storage),
+      sorter: (a, b) => (a.storage || "").localeCompare(b.storage || ""),
+      ...getColumnSearchProps("storage"),
     },
     {
       title: "Д/Отпуска материала",
       dataIndex: "vacationOfTheMaterial",
       key: "vacationOfTheMaterial",
       width: 150,
+      sorter: (a, b) =>
+        (a.vacationOfTheMaterial || "").localeCompare(
+          b.vacationOfTheMaterial || ""
+        ),
+      ...getColumnSearchProps("vacationOfTheMaterial"),
     },
     {
       title: "Материал",
@@ -317,18 +319,23 @@ const TableZapiska = ({ initialData }) => {
       key: "material",
       width: 150,
       sorter: (a, b) => (a.material || "").localeCompare(b.material || ""),
+      ...getColumnSearchProps("material"),
     },
     {
       title: "Партия",
       dataIndex: "party",
       key: "party",
       width: 150,
+      sorter: (a, b) => (a.party || "").localeCompare(b.party || ""),
+      ...getColumnSearchProps("party"),
     },
     {
       title: "Базовая ЕИ",
       dataIndex: "basic",
       key: "basic",
       width: 150,
+      sorter: (a, b) => (a.basic || "").localeCompare(b.basic || ""),
+      ...getColumnSearchProps("basic"),
     },
     {
       title: "Объем поставки",
@@ -337,11 +344,15 @@ const TableZapiska = ({ initialData }) => {
       width: 150,
       defaultSortOrder: "descend",
       sorter: (a, b) => a.supplyVolume - b.supplyVolume, // Числовая сортировка
+      ...getColumnSearchProps("supplyVolume"),
     },
     {
       title: "Создал",
       dataIndex: "created",
       key: "created",
+      width: 110,
+      sorter: (a, b) => (a.created || "").localeCompare(b.created || ""),
+      ...getColumnSearchProps("created"),
     },
   ];
 
@@ -351,16 +362,6 @@ const TableZapiska = ({ initialData }) => {
         <>
           <ConfigProvider locale={ru_RU}>
             <Space style={{ marginTop: 16 }}>
-              <Button
-                size="small"
-                type="primary"
-                danger
-                icon={<DeleteOutlined />}
-                onClick={onDeleteSelectedRows}
-                disabled={selectedRowKeys.length === 0}
-              >
-                Удалить выбранные
-              </Button>
               <Button
                 size="small"
                 type="primary"

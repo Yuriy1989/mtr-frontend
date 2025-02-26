@@ -98,7 +98,7 @@ export const menuLevel_2_Directories = [
     },
     {
       'name': 'Импорт данных',
-      'url':'/importData'
+      'url':'/importVL06'
     },
 ];
 
