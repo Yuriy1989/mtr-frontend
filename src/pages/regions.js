@@ -148,6 +148,7 @@ const Regions = () => {
   const getRegions = () => {
     api.getRegionsAll()
       .then(res => {
+        console.log('res', res);
         const formattedRegions = res.map((item, n) => {
           return {
             id: item.id,
