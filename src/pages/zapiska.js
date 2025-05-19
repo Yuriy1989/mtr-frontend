@@ -64,7 +64,7 @@ const Zapiska = () => {
       const data = await api.geMTRFromImportVL06ForZapiski();
 
       // Преобразуем массив, заменяя "Id" на "key"
-      const transformedData = data.map((item, i) => ({
+      const transformedData = data?.data.map((item, i) => ({
         id: item.id,
         key: i,
         supply: item.supply, // "Поставка"

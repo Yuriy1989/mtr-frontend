@@ -1,97 +1,115 @@
-
-import { Divider, Form, Input, Select, Typography, Popconfirm } from 'antd';
-import SubmitButton from '../components/button/Button';
-import EditableCell from '../components/editTableCell/EditTableCell';
-import { api } from '../utils/ApiDirectories';
-import { apiUsers } from '../utils/ApiUsers';
-import { useContext, useEffect, useState } from 'react';
-import TableDirectories from '../components/dataTable/DataTable';
-import { v4 as uuidv4 } from 'uuid';
-import {TextContext} from '../components/app/App';
+import {
+  Divider,
+  Form,
+  Input,
+  Select,
+  Typography,
+  Popconfirm,
+  Checkbox,
+  message,
+  Button,
+} from "antd";
+import SubmitButton from "../components/button/Button";
+import EditableCell from "../components/editTableCell/EditTableCell";
+import { api } from "../utils/ApiDirectories";
+import { apiUsers } from "../utils/ApiUsers";
+import { useContext, useEffect, useState } from "react";
+import TableDirectories from "../components/dataTable/DataTable";
+import { v4 as uuidv4 } from "uuid";
+import { TextContext } from "../components/app/App";
 
 const { Option } = Select;
 
 const Users = () => {
   const [formInput] = Form.useForm();
-  const [form] = Form.useForm();
   const [departments, setDepartments] = useState([]); //филиалы
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
   const [users, setUsers] = useState([]); //пользователи
-  const [editingKey, setEditingKey] = useState('');
-  const isEditing = (record) => record.key === editingKey;
+  const [editingKey, setEditingKey] = useState("");
+  const [messageApi, contextHolder] = message.useMessage(); //сообщения об успешности создания пользователя
+  const [isEditingForm, setIsEditingForm] = useState(false);
+  const [editingUserId, setEditingUserId] = useState(null);
+  const key = "updatable";
 
   //параметры самой таблицы, кол-во колонок, их названия и другое
   const columns = [
     {
-      title: '#',
-      dataIndex: 'number',
-      key: 'number',
+      title: "#",
+      dataIndex: "number",
+      key: "number",
     },
     {
-      title: 'Фамилия',
-      dataIndex: 'surname',
-      key: 'surname',
-      editable: true,
+      title: "Фамилия",
+      dataIndex: "surname",
+      key: "surname",
     },
     {
-      title: 'Имя',
-      dataIndex: 'firstName',
-      key: 'firstName',
-      editable: true,
+      title: "Имя",
+      dataIndex: "firstName",
+      key: "firstName",
     },
     {
-      title: 'Отчество',
-      dataIndex: 'lastName',
-      key: 'lastName',
-      editable: true,
+      title: "Отчество",
+      dataIndex: "lastName",
+      key: "lastName",
     },
     {
-      title: 'E-mail',
-      dataIndex: 'email',
-      key: 'email',
-      editable: true,
+      title: "E-mail",
+      dataIndex: "email",
+      key: "email",
     },
     {
-      title: 'Должность',
-      dataIndex: 'position',
-      key: 'position',
-      editable: true,
+      title: "Должность",
+      dataIndex: "position",
+      key: "position",
     },
     {
-      title: 'Отдел(группа)',
-      dataIndex: 'department',
-      key: 'department',
-      editable: true,
+      title: "Отдел(группа)",
+      dataIndex: "department",
+      key: "department",
     },
     {
-      title: 'Операции',
-      dataIndex: 'operation',
+      title: "Склад",
+      dataIndex: "storage",
+      key: "storage",
+    },
+    {
+      title: "Участок",
+      dataIndex: "region",
+      key: "region",
+    },
+    {
+      title: "Роли",
+      dataIndex: "roles",
+      key: "roles",
+      render: (roles) => (
+        <div>
+          {roles.map((role, index) => (
+            <div key={index}>{role}</div>
+          ))}
+        </div>
+      ),
+    },
+    {
+      title: "Операции",
+      dataIndex: "operation",
       render: (_, record) => {
-        const editable = isEditing(record);
-        return editable ? (
-          <span>
-            <Typography.Link
-              onClick={() => cancel()}
-              style={{
-                marginRight: 8,
-              }}
-            >
-              Отмена
-            </Typography.Link>
-            <Popconfirm title="Подтвердите изменение?" onConfirm={() => save(record.key)}>
-              <Typography.Link>
-                Сохранить
-              </Typography.Link>
-            </Popconfirm>
-          </span>
-        ) : (
+        // const editable = isEditing(record);
+        return (
           <>
-            <Typography.Link disabled={editingKey !== ''} onClick={() => edit(record)}>
+            <Typography.Link
+              disabled={editingKey !== ""}
+              onClick={() => edit(record)}
+            >
               Редактировать
-            </Typography.Link> &nbsp;
-            <Popconfirm title="Подтвердите удаление?" onConfirm={() => handleDelete(record.key)}>
-              <Typography.Link disabled={editingKey !== ''} >
+            </Typography.Link>{" "}
+            &nbsp;
+            <Popconfirm
+              title="Подтвердите удаление?"
+              onConfirm={() => handleDelete(record.key)}
+            >
+              <Typography.Link disabled={editingKey !== ""}>
                 Удалить
               </Typography.Link>
             </Popconfirm>
@@ -101,57 +119,115 @@ const Users = () => {
     },
   ];
 
-  const onFinishFailed = (errorInfo) => {
-    console.error('Failed', errorInfo);
-  };
-
   // запрос к бекенду для добавления нового user
   const onFinish = (values) => {
-    apiUsers.createUser(values)
-      .then(res => {
-        if (res.success === true) {
+    apiUsers
+      .createUser(values)
+      .then((res) => {
+        console.log("Ответ от сервера:", res);
+        if (res && res.success === true) {
           getUsers();
+          // Показать "success"
+          messageApi.open({
+            key,
+            type: "success",
+            content: "Пользователь успешно создан!",
+            duration: 2,
+          });
+
+          // Очистить форму после успешного создания
+          formInput.resetFields();
+        } else {
+          messageApi.open({
+            key,
+            type: "error",
+            content: "Ошибка создания пользователя",
+            duration: 2,
+          });
+          console.error("Ответ от сервера не содержит success:", res);
         }
       })
+      .catch((err) => {
+        messageApi.open({
+          key,
+          type: "error",
+          content: `Ошибка: ${err?.message || err}`,
+          duration: 2,
+        });
+        console.error("Ошибка при создании пользователя:", err);
+      });
   };
 
   // передаем значение из таблицы в input для редактирования и сохраняем key выбранной строки
   const edit = (record) => {
-    form.setFieldsValue({
-      name: '',
+    console.log("record", record);
+    formInput.setFieldsValue({
       ...record,
+      department: departments
+        .find((d) => d.nameDepartment === record.department)
+        ?.id?.toString(),
+      storage: storages
+        .find((s) => s.nameStorage === record.storage)
+        ?.id?.toString(),
+      region: regions
+        .find((r) => r.nameRegion === record.region)
+        ?.id?.toString(),
+      roles: record.roles.map((role) => {
+        const roleMap = {
+          Пользователь: "10",
+          "Права импорта форм VL06": "11",
+          Приемосдатчик: "20",
+          "Работник склада": "30",
+          Руководитель: "40",
+          Администратор: "100",
+        };
+        return roleMap[role];
+      }),
     });
-    setEditingKey(record.key);
+    setIsEditingForm(true);
+    setEditingUserId(record.id);
   };
 
-  // сохраняем новые данные в таблицу и делаем запрос на бекенд для внесения изменений в БД
-  const save = async (key) => {
-    try {
-      const row = await form.validateFields();
-      const newData = [...users];
-      const index = newData.findIndex((item) => key === item.key);
-      if (index > -1) {
-        const item = newData[index];
-        newData.splice(index, 1, {
-          ...item,
-          ...row,
-        });
-        setUsers(newData);
-        setEditingKey('');
-        api.patchDepartment(newData[index]);
-      } else {
-        newData.push(row);
-        setUsers(newData);
-        setEditingKey('');
+  const handleUpdateUser = () => {
+    formInput.validateFields().then(async (values) => {
+      try {
+        const updatedUser = {
+          id: editingUserId,
+          surname: values.surname,
+          firstName: values.firstName,
+          lastName: values.lastName,
+          email: values.email,
+          position: values.position,
+          department: values.department,
+          region: values.region,
+          storage: values.storage,
+          username: values.username,
+          password: values.password,
+          roles: values.roles,
+        };
+        // Добавляем пароль только если он не пустой
+        if (values.password && values.password.trim() !== "") {
+          updatedUser.password = values.password;
+        }
+
+        await apiUsers.patchUser(updatedUser);
+        message.success("Пользователь успешно обновлен");
+        getUsers();
+        formInput.resetFields();
+        setIsEditingForm(false);
+        setEditingUserId(null);
+      } catch (error) {
+        console.error(
+          "Ошибка при обновлении пользователя:",
+          JSON.stringify(error, null, 2)
+        );
+        message.error(
+          `Не удалось обновить пользователя: ${
+            error?.message || JSON.stringify(error)
+          }`
+        );
       }
-    } catch (errInfo) {
-      console.log('Validate Failed:', errInfo);
-    }
-  };
-
-  // отменяем редактирования и сбрасывает key выбранной строки
-  const cancel = () => {
-    setEditingKey('');
+    });
   };
 
   // убираем удаленную строку и делаем запрос к бекенду для удаления выбранной строки
@@ -159,67 +235,78 @@ const Users = () => {
     const newData = users.filter((item) => item.key !== key);
     const deleteData = users.filter((item) => item.key === key);
     setUsers(newData);
-    apiUsers.deleteUsers(deleteData)
-      .then(res => {
-        getUsers();
-      })
+    apiUsers.deleteUsers(deleteData).then((res) => {
+      getUsers();
+    });
   };
 
   const getDepartmentsAll = () => {
-    api.getDepartmentsAll()
-      .then(res => {
-        setDepartments(res)
-      })
-  }
+    api.getDepartmentsAll().then((res) => {
+      setDepartments(res);
+    });
+  };
 
   const getRegionsAll = () => {
-    api.getRegionsAll()
-      .then(res => {
-        setRegions(res)
-      })
-  }
+    api.getRegionsAll().then((res) => {
+      setRegions(res);
+    });
+  };
 
   const getStoragesAll = () => {
-    api.getStoragesAll()
-      .then(res => {
-        setStorages(res)
-      })
-  }
+    api.getStoragesAll().then((res) => {
+      setStorages(res);
+    });
+  };
 
   const getUsers = () => {
-    apiUsers.getUsers()
-      .then(res => {
+    apiUsers
+      .getUsers()
+      .then((res) => {
+        const roleMap = {
+          10: "Пользователь",
+          11: "Права импорта форм VL06",
+          20: "Приемосдатчик",
+          30: "Работник склада",
+          40: "Руководитель",
+          100: "Администратор",
+        };
+
         const formattedUsers = res.map((item, n) => {
+          const roles = item.roles?.map((roleId) => roleMap[roleId]) || [];
           return {
             id: item.id,
             key: `${uuidv4()}`,
-            number: n+1,
+            number: n + 1,
+            username: item.username,
             surname: item.surname,
             firstName: item.firstName,
             lastName: item.lastName,
             email: item.email,
             position: item.position,
             department: item?.department?.nameDepartment,
-          }
-        })
+            region: item?.region?.nameRegion,
+            storage: item?.storage?.nameStorage,
+            roles,
+          };
+        });
         setUsers(formattedUsers);
       })
       .catch((err) => console.log(err));
-  }
+  };
 
-  // eslint-disable-next-line no-undef
   const userAuth = useContext(TextContext);
-  console.log('userAuth', userAuth);
+  // console.log("userAuth", userAuth);
 
   useEffect(() => {
     getDepartmentsAll();
     getRegionsAll();
     getStoragesAll();
     getUsers();
-  }, [])
+  }, []);
 
   return (
     <>
+      {contextHolder}
       <Divider orientation="left">Пользователи</Divider>
       <Form
         form={formInput}
@@ -231,140 +318,190 @@ const Users = () => {
           span: 14,
         }}
         style={{
-          maxWidth: 600,
+          display: "flex",
+          justifyContent: "center",
+          maxWidth: 900,
         }}
         initialValues={{
           remember: true,
         }}
-        autoComplete='off'
-        onFinishFailed={onFinishFailed}
+        autoComplete="off"
         onFinish={onFinish}
       >
-        <Form.Item
-          label="Фамилия"
-          name='surname'
-          rules={[{ required: true, message: 'Введите фамилию' }]}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            minWidth: 600,
+          }}
         >
-          <Input placeholder='Фамилия' />
-        </Form.Item>
-
-        <Form.Item
-          label="Имя"
-          name="firstName"
-          rules={[{ required: true, message: 'Введите имя пользователя' }]}
-        >
-          <Input placeholder='Имя' />
-        </Form.Item>
-
-        <Form.Item
-          label="Отчество"
-          name='lastName'
-          rules={[{ required: true, message: 'Введите отчество' }]}
-        >
-          <Input placeholder='Отчество' />
-        </Form.Item>
-
-        <Form.Item
-          label="E-mail"
-          name='email'
-          rules={[{ required: true, message: 'Введите e-mail' }]}
-        >
-          <Input placeholder='E-mail' />
-        </Form.Item>
-
-        <Form.Item
-          label="Должность"
-          name='position'
-          rules={[{ required: true, message: 'Введите должность' }]}
-        >
-          <Input placeholder='Должность' />
-        </Form.Item>
-
-        <Form.Item
-          name="department"
-          label="Отдел(группа)"
-          rules={[
-            {
-              required: true,
-            },
-          ]}
-        >
-          <Select
-            placeholder="Выберите отдел(группу) в которой числиться пользователь"
-            allowClear
+          <Form.Item
+            label="Фамилия"
+            name="surname"
+            rules={[{ required: true, message: "Введите фамилию" }]}
           >
-            {
-              departments.map((item, index) => (
-                <Option key={index} value={`${item?.id}`}>{item?.nameDepartment}</Option>
-              ))
-            }
-          </Select>
-        </Form.Item>
+            <Input placeholder="Фамилия" />
+          </Form.Item>
 
-        <Form.Item
-          name="storages"
-          label="Склад"
-        >
-          <Select
-            placeholder="Выберите склад на котором работает работник"
-            allowClear
+          <Form.Item
+            label="Имя"
+            name="firstName"
+            rules={[{ required: true, message: "Введите имя пользователя" }]}
           >
-            {
-              storages.map((item, index) => (
-                <Option key={index} value={`${item?.nameStorage}`}>{item?.nameStorage}</Option>
-              ))
-            }
-          </Select>
-        </Form.Item>
+            <Input placeholder="Имя" />
+          </Form.Item>
 
-        <Form.Item
-          name="regions"
-          label="Участок"
-        >
-          <Select
-            placeholder="Выберите регион на котором работает работник"
-            allowClear
+          <Form.Item
+            label="Отчество"
+            name="lastName"
+            rules={[{ required: true, message: "Введите отчество" }]}
           >
-            {
-              regions.map((item, index) => (
-                <Option key={index} value={`${item?.nameRegion}`}>{item?.nameRegion}</Option>
-              ))
+            <Input placeholder="Отчество" />
+          </Form.Item>
+
+          <Form.Item
+            label="E-mail"
+            name="email"
+            rules={[{ required: true, message: "Введите e-mail" }]}
+          >
+            <Input placeholder="E-mail" />
+          </Form.Item>
+
+          <Form.Item
+            label="Должность"
+            name="position"
+            rules={[{ required: true, message: "Введите должность" }]}
+          >
+            <Input placeholder="Должность" />
+          </Form.Item>
+
+          <Form.Item
+            name="department"
+            label="Отдел(группа)"
+            rules={[
+              {
+                required: true,
+              },
+            ]}
+          >
+            <Select
+              placeholder="Выберите отдел(группу) в которой числиться пользователь"
+              allowClear
+            >
+              {departments.map((item, index) => (
+                <Option key={index} value={`${item?.id}`}>
+                  {item?.nameDepartment}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="storage" label="Склад">
+            <Select
+              placeholder="Выберите склад на котором работает работник"
+              allowClear
+            >
+              {storages.map((item, index) => (
+                <Option key={index} value={`${item?.id}`}>
+                  {item?.nameStorage}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="region" label="Участок">
+            <Select
+              placeholder="Выберите регион на котором работает работник"
+              allowClear
+            >
+              {regions.map((item, index) => (
+                <Option key={index} value={`${item?.id}`}>
+                  {item?.nameRegion}
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item
+            label="Логин"
+            name="username"
+            rules={[{ required: true, message: "Введите логин" }]}
+          >
+            <Input placeholder="Логин" />
+          </Form.Item>
+
+          <Form.Item
+            label="Пароль"
+            name="password"
+            rules={
+              isEditingForm
+                ? [] // без required при редактировании
+                : [{ required: true, message: "Введите пароль" }]
             }
-          </Select>
-        </Form.Item>
-
-        <Form.Item
-          label="Логин"
-          name='username'
-          rules={[{ required: true, message: 'Введите логин' }]}
+          >
+            <Input.Password placeholder="Password" />
+          </Form.Item>
+          <Form.Item
+            wrapperCol={{
+              offset: 6,
+              span: 14,
+            }}
+          >
+            {isEditingForm ? (
+              <Button
+                type="button"
+                className="ant-btn ant-btn-primary"
+                onClick={handleUpdateUser}
+              >
+                Сохранить изменения
+              </Button>
+            ) : (
+              <SubmitButton form={formInput} />
+            )}
+            {isEditingForm && (
+              <Button
+                type="button"
+                className="ant-btn"
+                onClick={() => {
+                  setIsEditingForm(false);
+                  setEditingUserId(null);
+                  formInput.resetFields();
+                }}
+                style={{ marginLeft: 8 }}
+              >
+                Отмена
+              </Button>
+            )}
+          </Form.Item>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            maxWidth: 250,
+          }}
         >
-          <Input placeholder='Логин' />
-        </Form.Item>
-
-        <Form.Item
-          label="Пароль"
-          name="password"
-          rules={[{ required: true, message: 'Введите пароль' }]}
-        >
-          <Input.Password placeholder='Password' />
-        </Form.Item>
-
-        <Form.Item wrapperCol={{
-          offset: 6,
-          span: 14,
-        }}>
-          <SubmitButton form={formInput} />
-        </Form.Item>
+          <Form.Item
+            name="roles"
+            style={{ minWidth: 400 }}
+            label="Роли"
+            rules={[{ required: true, message: "Выберите хотя бы одну роль" }]}
+          >
+            <Checkbox.Group>
+              <Checkbox value="10">Пользователь</Checkbox>
+              <Checkbox value="11">Права импорта форм VL06</Checkbox>
+              <Checkbox value="20">Приемосдатчик</Checkbox>
+              <Checkbox value="30">Работник склада</Checkbox>
+              <Checkbox value="40">Руководитель</Checkbox>
+              <Checkbox value="100">Администратор</Checkbox>
+            </Checkbox.Group>
+          </Form.Item>
+        </div>
       </Form>
-      <TableDirectories
-        dataSource={users}
-        columns={columns}
-        editableCell={EditableCell}
-        cancel={cancel}
-        form={form}
-      />
+      <TableDirectories dataSource={users} columns={columns} />
     </>
-  )
-}
+  );
+};
 
 export default Users;

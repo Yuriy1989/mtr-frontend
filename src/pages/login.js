@@ -1,17 +1,25 @@
 import React from 'react';
 import { Button, Form, Input } from 'antd';
 
-const Login = () => {
-
+const Login = ({ onLogin }) => {
   const onFinish = (values) => {
     console.log('Success:', values);
+    onLogin(); // Вызов логина из родителя
   };
 
   const onFinishFailed = (errorInfo) => {
     console.log('Failed:', errorInfo);
   };
 
-    return (
+  return (
+    <div
+      style={{
+        height: '100vh',
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    >
       <Form
         name="basic"
         labelCol={{
@@ -22,6 +30,7 @@ const Login = () => {
         }}
         style={{
           maxWidth: 600,
+          width: '100%',
         }}
         initialValues={{
           remember: true,
@@ -36,7 +45,7 @@ const Login = () => {
           rules={[
             {
               required: true,
-              message: "Please input your username!",
+              message: "Пожалуйста, введите свое имя пользователя!",
             },
           ]}
         >
@@ -44,12 +53,12 @@ const Login = () => {
         </Form.Item>
 
         <Form.Item
-          label="Password"
+          label="Пароль"
           name="password"
           rules={[
             {
               required: true,
-              message: "Please input your password!",
+              message: "Пожалуйста, введите свой пароль!",
             },
           ]}
         >
@@ -63,11 +72,12 @@ const Login = () => {
           }}
         >
           <Button type="primary" htmlType="submit">
-            Submit
+            Вход
           </Button>
         </Form.Item>
       </Form>
-    );
-}
+    </div>
+  );
+};
 
 export default Login;

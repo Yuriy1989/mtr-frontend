@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { Divider, Button, Form, Space, Typography, Spin, Tabs } from "antd";
+import {
+  Divider,
+  Button,
+  Form,
+  Space,
+  Typography,
+  Spin,
+  Tabs,
+  message,
+} from "antd";
 import { DownloadOutlined, PlusSquareOutlined } from "@ant-design/icons";
 import { read, utils } from "xlsx";
 import { api as apiImportVL06 } from "../utils/ApiImportVL06";
@@ -16,10 +25,33 @@ const ImportVL06 = () => {
   const [tableData, setTableData] = useState([]); //данные из импортированных таблиц
   const [dataDB, setDataDB] = useState([]); //данные из БД
   const [saveData, setSaveData] = useState(false); //вывод сообщения о том, что данные сохранены в БД
+  const [messageApi, contextHolder] = message.useMessage(); //сообщения об успешности сохранения данных в БД
+  const key = "updatable";
 
   // запрос к бекенду для импорта данных в БД
-  const onImportVL056 = () => {
-    apiImportVL06.createMTRFromImportVL06(tableData).then((res) => {});
+  const onImportVL056 = async () => {
+    setLoad(true);
+    try {
+      const res = await apiImportVL06.createMTRFromImportVL06(tableData);
+      messageApi.open({
+        key,
+        type: "success",
+        content: "Данные успешно сохранены!",
+        duration: 2,
+      });
+      setSaveData(true);
+      setTableData([]);
+    } catch (error) {
+      console.error("Ошибка загрузки данных из БД!:", error);
+      messageApi.open({
+        key,
+        type: "error",
+        content: "Ошибка загрузки данных из БД!!",
+        duration: 2,
+      });
+    } finally {
+      setLoad(false);
+    }
   };
 
   // выгрузка данных из БД
@@ -27,6 +59,7 @@ const ImportVL06 = () => {
     setLoad(true);
     try {
       const data = await apiImportVL06.geMTRFromImportVL06ForZapiski();
+      console.log('data', data);
       const linkVl06WitchZapiski = await apiLinkVl06withZapiski.getLink();
       console.log("linkVl06WitchZapiski", linkVl06WitchZapiski);
 
@@ -36,7 +69,7 @@ const ImportVL06 = () => {
       );
 
       // Маппинг колонок на свойства объекта
-      let filterData = data.map((row, i) => ({
+      let filterData = data?.data.map((row, i) => ({
         key: i,
         id: row.id,
         supply: row.supply, // "Поставка"
@@ -55,8 +88,21 @@ const ImportVL06 = () => {
       console.log("filterData", filterData);
 
       setDataDB(filterData);
+
+      messageApi.open({
+        key,
+        type: "success",
+        content: "Данные успешно загружены!",
+        duration: 2,
+      });
     } catch (error) {
-      console.error("Ошибка при импорте данных:", error);
+      messageApi.open({
+        key,
+        type: "error",
+        content: "Ошибка загрузки данных из БД!",
+        duration: 2,
+      });
+      console.error("Ошибка загрузки данных из БД:", error);
     } finally {
       setLoad(false);
     }
@@ -174,6 +220,7 @@ const ImportVL06 = () => {
 
   return (
     <>
+      {contextHolder}
       <Divider orientation="left">Работа с формой VL-06 из ИУС ПТ</Divider>
       <Tabs defaultActiveKey="1" type="card" items={items} />
     </>
