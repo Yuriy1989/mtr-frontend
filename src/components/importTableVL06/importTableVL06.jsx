@@ -3,10 +3,18 @@ import { useNavigate } from "react-router-dom";
 import {
   EditOutlined,
   DeleteOutlined,
-  PlusSquareOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
-import { Table, Button, Modal, Form, Input, Space, ConfigProvider, Select } from "antd";
+import {
+  Table,
+  Button,
+  Modal,
+  Form,
+  Input,
+  Space,
+  ConfigProvider,
+  Select,
+} from "antd";
 import ru_RU from "antd/locale/ru_RU";
 import Highlighter from "react-highlight-words";
 import "./ImportTableVL06.css"; // Подключаем файл стилей
@@ -289,7 +297,10 @@ const ImportTableVL06 = ({ initialData }) => {
       dataIndex: "vacationOfTheMaterial",
       key: "vacationOfTheMaterial",
       width: 150,
-      sorter: (a, b) => (a.vacationOfTheMaterial || "").localeCompare(b.vacationOfTheMaterial || ""),
+      sorter: (a, b) =>
+        (a.vacationOfTheMaterial || "").localeCompare(
+          b.vacationOfTheMaterial || ""
+        ),
       ...getColumnSearchProps("vacationOfTheMaterial"),
     },
     {

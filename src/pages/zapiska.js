@@ -12,7 +12,7 @@ import {
 } from "antd";
 import { DownloadOutlined, PlusSquareOutlined } from "@ant-design/icons";
 import { api } from "../utils/ApiImportVL06";
-import { createOrder } from "../services/store/slices/orderSlice";
+import { createOrder } from "../services/store/slices/userSlice";
 import TableZapiska from "../components/tableZapiska/tableZapiska";
 
 const Zapiska = () => {

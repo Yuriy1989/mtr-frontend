@@ -71,6 +71,56 @@ class ApiUser {
       body: JSON.stringify(dataDeleteUser),
     });
   }
+
+  //авторизация в системе
+  loginRequest(data) {
+    return fetch(`${this._baseUrl}/login`, {
+      method: "POST",
+      headers: headersWithContentType,
+      body: JSON.stringify({
+        email: data.email,
+        password: data.password,
+      }),
+    })
+      .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+      .catch((err) => {
+        console.error("Ошибка запроса:", err);
+        return Promise.reject(err); // <== важно вернуть, чтобы не было undefined
+      });
+  }
+
+  //получение данных о пользователе
+  async getUser(accessToken) {
+    return await this._request(`${this._url}/auth/user`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        authorization: "Bearer " + accessToken,
+      },
+    });
+  }
+
+  //выход из системы
+  async logout(data) {
+    return await this._request(`${this._url}/auth/logout`, {
+      method: "POST",
+      headers: this._headers,
+      body: JSON.stringify({
+        token: data,
+      }),
+    });
+  }
+
+  //обновление токена
+  async refreshToken(refreshToken) {
+    return await this._request(`${this._url}/auth/token`, {
+      method: "POST",
+      headers: this._headers,
+      body: JSON.stringify({
+        token: refreshToken,
+      }),
+    });
+  }
 }
 
 export const apiUsers = new ApiUser({

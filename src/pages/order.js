@@ -5,7 +5,7 @@ import { api as apiOrder } from '../utils/ApiOrders'
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { createOrder, increment, decrement } from '../services/store/slices/orderSlice';
+import { createOrder, increment, decrement } from '../services/store/slices/userSlice';
 
 const { Option } = Select;
 
@@ -32,7 +32,7 @@ const Order = () => {
       .then(res => {
         apiOrder.createOrder(values)
         .then(res => {
-          dispatch(createOrder(res));
+          // dispatch(createOrder(res));
           navigate(`/order/${res.id}`);
           // getActivities();
         })
