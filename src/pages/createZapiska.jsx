@@ -1,6 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useSelector } from "react-redux";
 import {
   MaterialReactTable,
   useMaterialReactTable,
@@ -27,10 +26,7 @@ import {
   TableRow,
   TextRun,
   WidthType,
-  PageSize,
 } from "docx";
-import PizZip from "pizzip";
-import Docxtemplater from "docxtemplater";
 import Box from "@mui/material/Box";
 import { Button, Modal, Spin, Layout, Typography, Select } from "antd";
 import { api } from "../utils/ApiDirectories";
@@ -47,8 +43,6 @@ const MenuItem = styled(MuiMenuItem)({
 const year = new Date();
 
 const CreateZapiska = () => {
-  const [dataActivities, setDataActivities] = useState([]); //объекты
-  const [deliveries, setDeliveries] = useState([]); //режимы доставки
   const [filials, setFilials] = useState([]); //филиалы
   const [dimensions, setDimensions] = useState([]); //единицы измерений
   const [tableData, setTableData] = useState([]); //данные из таблицы
@@ -56,23 +50,17 @@ const CreateZapiska = () => {
   const [load, setLoad] = useState(false); //загрузка
   const [fileName, setFileName] = useState(); //файл импорта
   const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
-  const [orderData, setOrderData] = useState({});
   const [selectedItems, setSelectedItems] = useState([]);
 
-  // const orderData = useSelector((state) => state.orders.orderName);
 
   const navigate = useNavigate();
   const { idOrder } = useParams();
-
-
-  const OPTIONS = ['Apples', 'Nails', 'Bananas', 'Helicopters'];
   const filteredOptions = filials?.filter((o) => !selectedItems.includes(o));
 
   //запрос к БД на выгрузку всех МТР из распоряжения
   const getDataOrder = (idOrder) => {
     setLoad(true);
     apiOrder.getOrderById(idOrder).then((res) => {
-      setOrderData(res);
       apiTable.getTableOrder(idOrder).then((res) => {
         setTableData(res);
         setLoad(false);
@@ -101,13 +89,10 @@ const CreateZapiska = () => {
   const handleSaveDB = async () => {
     setLoad(true);
 
-    //добавление каждому объекту id распоряжения
-    tableData?.map((item) => {
-      item.order = idOrder;
-    });
-
-    let patchData = tableData?.filter((item) => item.id);
-    let updateData = tableData?.filter((item) => !item.id);
+    //добавление каждому объекту id служебной записки
+    const withOrder = (tableData || []).map((item) => ({...item, order: idOrder}));
+    const patchData = withOrder.filter((item) => item.id);
+    const updateData = withOrder.filter((item) => !item.id);
 
     try {
       const promises = [
@@ -121,9 +106,12 @@ const CreateZapiska = () => {
 
       setFileName(false);
       setLoad(false);
+      setFileName(false);
       setSaveData(true);
     } catch (error) {
       console.log(error);
+    } finally {
+      setLoad(false);
     }
   };
 
@@ -165,7 +153,6 @@ const CreateZapiska = () => {
       );
       setTableData(updatedTableData);
 
-      console.log("Table data updated successfully");
     } catch (error) {
       console.error("An error occurred while deleting rows:", error);
     }
@@ -179,13 +166,13 @@ const CreateZapiska = () => {
           properties: {
             page: {
               size: {
-                orientation: "portrait", // Ориентация страницы
+                orientation: "portrait",
               },
               margin: {
-                top: 1440,  // 2 см в пунктах (1 см = 28.35 pt, 2 см = 56.7 pt)
-                left: 1420, // 2 см слева
-                bottom: 1440, // 2 см снизу
-                right: 1065, // 1.5 см справа
+                top: 1440,
+                left: 1420,
+                bottom: 1440,
+                right: 1065,
               },
             },
           },
@@ -352,8 +339,6 @@ const CreateZapiska = () => {
     const wb = read(data, { cellText: false, cellDates: true });
     const ws = wb.Sheets[wb.SheetNames[0]];
     const jsonData = utils.sheet_to_json(ws, { raw: false });
-    // const jsonData = utils.sheet_to_json(ws, {dateNF: 'dd"/"mm"/"yyyy', raw: false}); //преобразование вида даты
-    // jsonData.sort((a, b) => new Date(a['Дата регистрации']) - new Date(b['Дата регистрации'])); //сортировка по дате
     let filterData = [];
     for (let i = 0; i <= jsonData?.length - 1; i++) {
       let data = {
@@ -389,40 +374,6 @@ const CreateZapiska = () => {
   //закрыть модальное окно
   const handleCancel = () => {
     setIsModalOpen(false);
-  };
-
-  // запрос на бекенд для выгрузки всех объектов
-  const getActivities = () => {
-    api
-      .getActivitiesAll()
-      .then((res) => {
-        const formattedDate = res.map((item) => {
-          return {
-            id: item.id,
-            label: item.nameActivity,
-            value: item.nameActivity,
-          };
-        });
-        setDataActivities(formattedDate);
-      })
-      .catch((err) => console.log(err));
-  };
-
-  // запрос на бекенд для выгрузки всех режимов доставки из БД
-  const getDeliveriesAll = () => {
-    api
-      .getDeliveriesAll()
-      .then((res) => {
-        const formattedDate = res.map((item) => {
-          return {
-            id: item.id,
-            label: item.nameDelivery,
-            value: item.nameDelivery,
-          };
-        });
-        setDeliveries(formattedDate);
-      })
-      .catch((err) => console.log(err));
   };
 
   // запрос на бекенд для выгрузки всех филиалов из БД
@@ -463,7 +414,6 @@ const CreateZapiska = () => {
     console.log("Create Zapiska");
   };
 
-  //column definitions - strongly typed if you are using TypeScript (optional, but recommended)
   const columns = useMemo(
     () => [
       {
@@ -498,15 +448,12 @@ const CreateZapiska = () => {
         header: "Примечание",
       },
     ],
-    [dimensions, filials]
+    [dimensions]
   );
 
-  //pass table options to useMaterialReactTable
   const table = useMaterialReactTable({
     columns,
-    data: tableData, //must be memoized or stable (useState, useMemo, defined outside of this component, etc.)
-    // createDisplayMode: 'row',
-    // editDisplayMode: 'table',
+    data: tableData,
     enableEditing: true,
     enableColumnPinning: true,
     enableRowNumbers: true, //автоматическая нумерация строк
@@ -528,16 +475,8 @@ const CreateZapiska = () => {
       density: "compact",
       pagination: { pageIndex: 0, pageSize: 10 },
     },
-    // enableColumnOrdering: false, //enable a feature for all columns
-    // enableGlobalFilter: false, //turn off a feature
 
     getRowId: (row) => row.id,
-    // muiToolbarAlertBannerProps: isLoadingUsersError
-    //   ? {
-    //       color: 'error',
-    //       children: 'Error loading data',
-    //     }
-    //   : undefined,
     muiTableContainerProps: {
       sx: {
         minHeight: "500px",
@@ -614,13 +553,7 @@ const CreateZapiska = () => {
     ),
   });
 
-  //note: you can also pass table options as props directly to <MaterialReactTable /> instead of using useMaterialReactTable
-  //but the useMaterialReactTable hook will be the most recommended way to define table options
-
   useEffect(() => {
-    // getDataOrder(idOrder);
-    getActivities();
-    getDeliveriesAll();
     getFilialsAll();
     getDimensionsAll();
   }, []);
@@ -701,7 +634,7 @@ const CreateZapiska = () => {
               Выгрузить таблицу в Excel
             </Button>
             <Button icon={<DownloadOutlined />}>
-              <label htmlFor="fileImport">Импорт из Excel1</label>
+              <label htmlFor="fileImport">Импорт из Excel</label>
             </Button>
           </div>
 

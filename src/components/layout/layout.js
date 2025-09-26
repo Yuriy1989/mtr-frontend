@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Layout, Button, Modal  } from "antd";
+import { Layout, Modal, Avatar, Dropdown } from "antd";
+import { UserOutlined } from '@ant-design/icons';
 import MainMenu from "../../components/menu/Menu";
 import styleApp from "./App.module.css";
 import { Outlet } from "react-router-dom";
 import { logout } from "../../services/store/slices/userSlice";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 const { Header, Footer, Sider, Content } = Layout;
 const year = new Date();
@@ -12,6 +13,7 @@ const year = new Date();
 const LayoutMain = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const dispatch = useDispatch();
+  const user = useSelector((state) => state.users.userData);
 
   const showModal = () => {
     setIsModalVisible(true);
@@ -20,24 +22,48 @@ const LayoutMain = () => {
   const handleClick = () => {
     dispatch(logout());
     window.location.href = "/login";
-    setIsModalVisible(false); // Закрытие модалки после выхода
+    setIsModalVisible(false);
   };
 
   const handleCancel = () => {
-    setIsModalVisible(false); // Закрытие модалки при отмене
+    setIsModalVisible(false);
   };
+
+  // меню для Avatar
+  const items = [
+    {
+      key: "logout",
+      label: "Выйти",
+      onClick: showModal,
+    },
+  ];
 
   return (
     <div className={styleApp.bodyMain}>
       <Layout>
-        <Header className={styleApp.header} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <Header
+          className={styleApp.header}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
           <div>
             Информационная система по контролю материально-технических ресурсов
           </div>
-          <Button color="danger" variant="solid" onClick={showModal}>
-            Выход
-          </Button>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <span>{user?.firstName} {user?.lastName}</span>
+            <Dropdown menu={{ items }} placement="bottomRight" arrow>
+              <Avatar
+                size="large"
+                icon={<UserOutlined />}
+                style={{ backgroundColor: '#fde3cf', color: '#f56a00', cursor: "pointer" }}
+              />
+            </Dropdown>
+          </div>
         </Header>
+
         <Layout className={styleApp.main}>
           <Sider className={styleApp.siderStyle}>
             <MainMenu />
@@ -46,13 +72,14 @@ const LayoutMain = () => {
             <Outlet />
           </Content>
         </Layout>
-        <Footer className={styleApp.footer}>© {year.getFullYear()}</Footer>
+
+        <Footer className={styleApp.footer}>Югорское Управление материально-технического снабжения и комплектации © {year.getFullYear()}</Footer>
       </Layout>
 
-      {/* Модальное окно для подтверждения выхода */}
+      {/* Модалка выхода */}
       <Modal
         title="Вы точно хотите выйти?"
-        visible={isModalVisible}
+        open={isModalVisible}
         onOk={handleClick}
         onCancel={handleCancel}
         okText="Да"

@@ -78,3 +78,16 @@
   background-color: #f7f7f7;
   color: #000;
 }
+/* Зачеркиваем текст в удалённых строках и приглушаем цвет */
+.ant-table-tbody tr.row-deleted td {
+  text-decoration: line-through;
+  color: #9aa0a6; /* мягко серый */
+}
+
+/* Не зачеркивать служебные элементы управления */
+.ant-table-tbody tr.row-deleted td .ant-tag,
+.ant-table-tbody tr.row-deleted td .ant-btn,
+.ant-table-tbody tr.row-deleted td .anticon {
+  text-decoration: none !important;
+  color: inherit; /* оставить приглушённый, но без линии */
+}

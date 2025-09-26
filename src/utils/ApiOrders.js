@@ -1,46 +1,27 @@
-import { HEADERTHISCONTENTTYPE, SERVERNAME } from "../constants/server";
+import { SERVERNAME } from "../constants/server";
+import { api as auth } from "./ApiAuth";
 
 class Api {
   constructor(options) {
     this._baseUrl = options.baseUrl;
   }
 
-  //создание распоряжения
   createOrder(data) {
     const user = 2;
-    const dataTest = {
-     region: data.regions,
-     storage: data.storage,
-     user,
-    }
-    return fetch(`${this._baseUrl}/orders`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    const dataTest = { region: data.regions, storage: data.storage, user };
+    return auth._request(`/orders`, {
+      method: "POST",
       body: JSON.stringify(dataTest),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
   getOrders() {
-    return fetch(`${this._baseUrl}/orders`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/orders`, { method: "GET" });
   }
 
   getOrderById(id) {
-    return fetch(`${this._baseUrl}/orders/${id}`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/orders/${id}`, { method: "GET" });
   }
 }
 
-export const api = new Api({
-  baseUrl: SERVERNAME
-})
+export const api = new Api({ baseUrl: SERVERNAME });

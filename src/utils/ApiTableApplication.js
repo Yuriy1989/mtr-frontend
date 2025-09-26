@@ -1,60 +1,42 @@
-import { HEADERTHISCONTENTTYPE, SERVERNAME } from "../constants/server";
+import { SERVERNAME } from "../constants/server";
+import { api as auth } from "./ApiAuth";
 
 class ApiTableApplications {
   constructor(options) {
     this._baseUrl = options.baseUrl;
   }
 
-  //сохрание данных из таблицы Приложения 3
+  // сохранение строк Приложения 3
   createTableApplication(data) {
-    console.log('createTableApplication', data);
-    return fetch(`${this._baseUrl}/table-applications`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/table-applications`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //выгрузка данных из таблицы по ID Приложения 3
+  // строки по id приложения
   getTableApplicationById(id) {
-    return fetch(`${this._baseUrl}/table-applications/${id}`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/table-applications/${id}`, { method: "GET" });
   }
 
-   //выгрузка всех данных
+  // все строки всех приложений (если нужно)
   getTableApplications() {
-    return fetch(`${this._baseUrl}/table-applications`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/table-applications`, { method: "GET" });
   }
 
   patchTableApplication(data) {
-    console.log('patchTableApplication', data);
-    return fetch(`${this._baseUrl}/table-applications`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/table-applications`, {
+      method: "PATCH",
       body: JSON.stringify(data),
-    })
+    });
   }
 
   deleteTableApplication(data) {
-    return fetch(`${this._baseUrl}/table-applications`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/table-applications`, {
+      method: "DELETE",
       body: JSON.stringify(data),
-    })
+    });
   }
 }
 
-export const api = new ApiTableApplications({
-  baseUrl: SERVERNAME
-})
+export const api = new ApiTableApplications({ baseUrl: SERVERNAME });

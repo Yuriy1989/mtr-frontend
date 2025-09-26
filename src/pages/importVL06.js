@@ -1,55 +1,34 @@
 import { useState } from "react";
-import { useSelector, useDispatch } from "react-redux";
-import {
-  Divider,
-  Button,
-  Form,
-  Space,
-  Typography,
-  Spin,
-  Tabs,
-  message,
-} from "antd";
+import { Divider, Button, Space, Typography, Spin, Tabs, message } from "antd";
 import { DownloadOutlined, PlusSquareOutlined } from "@ant-design/icons";
 import { read, utils } from "xlsx";
 import { api as apiImportVL06 } from "../utils/ApiImportVL06";
-import { api as apiLinkVl06withZapiski } from "../utils/ApiLinkVl06withZapiski";
 import ImportTableVL06 from "../components/importTableVL06/importTableVL06";
 import TableVl06 from "../components/tableVl06/tableVl06";
+import { normalizeStatus } from "../constants/status";
 
 const { Text } = Typography;
 
 const ImportVL06 = () => {
-  const [form] = Form.useForm(); //встроенный хук ANTD для формы при добавленнии служебной записки
   const [load, setLoad] = useState(false); //загрузка
   const [fileName, setFileName] = useState(); //файл импорта
   const [tableData, setTableData] = useState([]); //данные из импортированных таблиц
   const [dataDB, setDataDB] = useState([]); //данные из БД
-  const [saveData, setSaveData] = useState(false); //вывод сообщения о том, что данные сохранены в БД
   const [messageApi, contextHolder] = message.useMessage(); //сообщения об успешности сохранения данных в БД
+  const [messageArray, setMessageArray] = useState(); //сообщения об успешности сохранения кол-ва данных в БД
   const key = "updatable";
 
   // запрос к бекенду для импорта данных в БД
-  const onImportVL056 = async () => {
+  const onImportVL06 = async () => {
     setLoad(true);
     try {
       const res = await apiImportVL06.createMTRFromImportVL06(tableData);
-      messageApi.open({
-        key,
-        type: "success",
-        content: "Данные успешно сохранены!",
-        duration: 2,
-      });
-      setSaveData(true);
+      setMessageArray(res?.data.length);
+      messageApi.success("Данные успешно сохранены!");
       setTableData([]);
     } catch (error) {
       console.error("Ошибка загрузки данных из БД!:", error);
-      messageApi.open({
-        key,
-        type: "error",
-        content: "Ошибка загрузки данных из БД!!",
-        duration: 2,
-      });
+      messageApi.error(error.message || "Ошибка сохранения данных");
     } finally {
       setLoad(false);
     }
@@ -59,15 +38,7 @@ const ImportVL06 = () => {
   const handleGetDataFromImport = async () => {
     setLoad(true);
     try {
-      const data = await apiImportVL06.geMTRFromImportVL06ForZapiski();
-      console.log('data', data);
-      const linkVl06WitchZapiski = await apiLinkVl06withZapiski.getLink();
-      console.log("linkVl06WitchZapiski", linkVl06WitchZapiski);
-
-      // Создаем объект для быстрого поиска записок по ID vl06
-      const zapiskiMap = new Map(
-        linkVl06WitchZapiski.map((item) => [item.vl06.id, item.zapiski.id])
-      );
+      const data = await apiImportVL06.getMTRFromImportVL06ForZapiski();
 
       // Маппинг колонок на свойства объекта
       let filterData = data?.data.map((row, i) => ({
@@ -84,9 +55,9 @@ const ImportVL06 = () => {
         supplyVolume: row.supplyVolume, // "Объем поставки" → amountMTR
         address: row.address, // "Имя получателя материала" → filial
         created: row.created, // "Создал" → note
-        zapiska: zapiskiMap.get(row.id) || null, // Добавляем zapiska, если есть совпадение
+        // zapiska: zapiskiMap.get(row.id) || null, // Добавляем zapiska, если есть совпадение
+        status: normalizeStatus(row.status),
       }));
-      console.log("filterData", filterData);
 
       setDataDB(filterData);
 
@@ -111,8 +82,10 @@ const ImportVL06 = () => {
 
   //импорт из Excel
   const handleImportData = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
     setLoad(true);
-    const file = e.target.files[0];
     setFileName(file.name);
     try {
       // Чтение файла
@@ -137,14 +110,17 @@ const ImportVL06 = () => {
         supplyVolume: row["Объем поставки"], // "Объем поставки" → amountMTR
         address: row["Имя получателя материала"], // "Имя получателя материала" → filial
         created: row["Создал"], // "Создал" → note
+        status: 10, // по умолчанию "Новая"
       }));
 
       setTableData(filterData);
     } catch (error) {
       console.error("Ошибка при импорте данных:", error);
+      messageApi.error("Ошибка при импорте данных");
+      setTableData([]);
     } finally {
       setLoad(false);
-      setSaveData(false);
+      e.target.value = "";
     }
   };
 
@@ -159,7 +135,6 @@ const ImportVL06 = () => {
               size="small"
               type="primary"
               ghost
-              // icon={<PlusSquareOutlined />}
               onClick={handleGetDataFromImport}
             >
               Загрузить данные
@@ -186,7 +161,7 @@ const ImportVL06 = () => {
               type="primary"
               icon={<PlusSquareOutlined />}
               size="small"
-              onClick={onImportVL056}
+              onClick={onImportVL06}
               disabled={tableData.length < 1}
             >
               Загрузить в базу данных
@@ -194,9 +169,7 @@ const ImportVL06 = () => {
             {fileName && (
               <span>
                 &nbsp;{fileName} загружен.{" "}
-                <Text type="success">
-                  Добавлено {tableData?.length || 0} МТР
-                </Text>
+                <Text type="success">Добавлено {messageArray || 0} МТР</Text>
               </span>
             )}
             <input
@@ -218,9 +191,6 @@ const ImportVL06 = () => {
       ),
     },
   ];
-
-
-  const count = useSelector((state) => state.users.value);
 
   return (
     <>

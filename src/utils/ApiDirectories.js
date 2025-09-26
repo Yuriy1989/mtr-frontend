@@ -1,336 +1,208 @@
-import { HEADERTHISCONTENTTYPE, SERVERNAME } from '../constants/server'
+// src/utils/ApiDirectories.js (или как у тебя называется этот модуль)
+import { SERVERNAME } from "../constants/server";
+import { api as auth } from "./ApiAuth";
 
 class Api {
   constructor(options) {
     this._baseUrl = options.baseUrl;
   }
 
-  //создание новой группы(отдела)
+  // ---------- Departments ----------
   createDepartment(data) {
-    return fetch(`${this._baseUrl}/departments`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/departments`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //получение всех групп(отделов)
   getDepartmentsAll() {
-    return fetch(`${this._baseUrl}/departments`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/departments`, { method: "GET" });
   }
 
-  //редактирование группы(отдела)
   patchDepartment(data) {
-    const dataPatch = {
+    const payload = {
       id: data.id,
       nameDepartment: data.name,
       numberDepartment: data.numberDepartment,
-    }
-    return fetch(`${this._baseUrl}/departments`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(dataPatch),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
-  }
-
-  //удаление группы(отдела)
-  deleteDepartment(data) {
-    const id = {
-      id: data[0].id
     };
-    return fetch(`${this._baseUrl}/departments`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(id),
-    })
+    return auth._request(`/departments`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 
-  //создание нового филиала
+  deleteDepartment(row) {
+    return auth._request(`/departments`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: row.id }),
+    });
+  }
+
+  // ---------- Filials ----------
   createFilial(data) {
-    return fetch(`${this._baseUrl}/filials/`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/filials`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //получение всех филиалов
   getFilialsAll() {
-    return fetch(`${this._baseUrl}/filials`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/filials`, { method: "GET" });
   }
 
-  //редактирование филиала
   patchFilial(data) {
-    const dataPatch = {
-      id: data.id,
-      nameFilial: data.nameFilial,
-    }
-    return fetch(`${this._baseUrl}/filials`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(dataPatch),
-    })
+    const payload = { id: data.id, nameFilial: data.nameFilial };
+    return auth._request(`/filials`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 
-  //удаление филиала
-  deleteFilial(data) {
-    const id = {
-      id: data[0].id,
-    };
-    return fetch(`${this._baseUrl}/filials`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(id),
-    })
+  deleteFilial(rows) {
+    return auth._request(`/filials`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: rows[0].id }),
+    });
   }
 
-  //создание нового склада
+  // ---------- Storages ----------
   createStorage(data) {
-    return fetch(`${this._baseUrl}/storages/`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/storages`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //получение всех складов
   getStoragesAll() {
-    return fetch(`${this._baseUrl}/storages`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/storages`, { method: "GET" });
   }
 
-  //редактирование склада
   patchStorage(data) {
-    const dataUpdate = {
-      id: data.id,
-      name: data.name,
-    }
-    return fetch(`${this._baseUrl}/storages`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(dataUpdate),
-    })
+    const payload = { id: data.id, name: data.name };
+    return auth._request(`/storages`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 
-  //удаление склада
-  deleteStorage(data) {
-    const id = {
-      id: data[0].id
-    };
-    return fetch(`${this._baseUrl}/storages`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(id),
-    })
+  deleteStorage(rows) {
+    return auth._request(`/storages`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: rows[0].id }),
+    });
   }
 
-  //создание нового региона
+  // ---------- Regions ----------
   createRegion(data) {
-    return fetch(`${this._baseUrl}/regions/`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/regions`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //получение всех регионов
   getRegionsAll() {
-    return fetch(`${this._baseUrl}/regions`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/regions`, { method: "GET" });
   }
 
-  //редактирование региона
   patchRegion(data) {
-    const dataUpdate = {
+    const payload = {
       id: data.id,
-      name: data.name,
-    }
-    return fetch(`${this._baseUrl}/regions`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(dataUpdate),
-    })
-  }
-
-  //удаление региона
-  deleteRegion(data) {
-    const id = {
-      id: data[0].id
+      name: data.nameRegion,
+      codeRegion: data.codeRegion,
     };
-    return fetch(`${this._baseUrl}/regions`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(id),
-    })
+    return auth._request(`/regions`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 
-  //создание новой единицы измерения
+  deleteRegion(rows) {
+    return auth._request(`/regions`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: rows[0].id }),
+    });
+  }
+
+  // ---------- Dimensions ----------
   createDimension(data) {
-    return fetch(`${this._baseUrl}/dimensions/`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/dimensions`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //получение всех единиц измерений
   getDimensionsAll() {
-    return fetch(`${this._baseUrl}/dimensions`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/dimensions`, { method: "GET" });
   }
 
-  //редактирование единицы измерения
   patchDimension(data) {
-    const dataPatch = {
-      id: data.id,
-      nameDimension: data.nameDimension,
-    }
-    return fetch(`${this._baseUrl}/dimensions`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(dataPatch),
-    })
+    const payload = { id: data.id, nameDimension: data.nameDimension };
+    return auth._request(`/dimensions`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 
-  //удаление единицы измерения
-  deleteDimension(data) {
-    const id = {
-      id: data[0].id,
-    };
-    return fetch(`${this._baseUrl}/dimensions`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(id),
-    })
+  deleteDimension(rows) {
+    return auth._request(`/dimensions`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: rows[0].id }),
+    });
   }
 
-  //создание нового режима доставки
+  // ---------- Deliveries ----------
   createDeliverie(data) {
-    return fetch(`${this._baseUrl}/deliveries/`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/deliveries`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //получение всех режимов доставки
   getDeliveriesAll() {
-    return fetch(`${this._baseUrl}/deliveries`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/deliveries`, { method: "GET" });
   }
 
-  //редактирование режима доставки
   patchDeliverie(data) {
-    const dataPatch = {
-      id: data.id,
-      nameDelivery: data.nameDelivery,
-    }
-    return fetch(`${this._baseUrl}/deliveries`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(dataPatch),
-    })
+    const payload = { id: data.id, nameDelivery: data.nameDelivery };
+    return auth._request(`/deliveries`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
   }
 
-  //удаление режима доставки
-  deleteDeliverie(data) {
-    const id = {
-      id: data[0].id,
-    };
-    return fetch(`${this._baseUrl}/deliveries`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(id),
-    })
+  deleteDeliverie(rows) {
+    return auth._request(`/deliveries`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: rows[0].id }),
+    });
   }
 
-    //создание нового объекта
-    createActivitie(data) {
-      return fetch(`${this._baseUrl}/activities/`, {
-        method: 'POST',
-        headers: HEADERTHISCONTENTTYPE,
-        body: JSON.stringify(data),
-      })
-        .then(res => res.ok ? res.json() : Promise.reject(res.status))
-        .catch(console.log)
-    }
+  // ---------- Activities ----------
+  createActivitie(data) {
+    return auth._request(`/activities`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
 
-    //получение всех объектов
-    getActivitiesAll() {
-      return fetch(`${this._baseUrl}/activities`, {
-        method: 'GET',
-        headers: HEADERTHISCONTENTTYPE,
-      })
-        .then(res => res.ok ? res.json() : Promise.reject(res.status))
-        .catch(console.log)
-    }
+  getActivitiesAll() {
+    return auth._request(`/activities`, { method: "GET" });
+  }
 
-    //редактирование объекта
-    patchActivitie(data) {
-      const dataPatch = {
-        id: data.id,
-        nameActivity: data.nameActivity,
-      }
-      return fetch(`${this._baseUrl}/activities`, {
-        method: 'PATCH',
-        headers: HEADERTHISCONTENTTYPE,
-        body: JSON.stringify(dataPatch),
-      })
-    }
+  patchActivitie(data) {
+    const payload = { id: data.id, nameActivity: data.nameActivity };
+    return auth._request(`/activities`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
 
-    //удаление объекта
-    deleteActivitie(data) {
-      const id = {
-        id: data[0].id,
-      };
-      return fetch(`${this._baseUrl}/activities`, {
-        method: 'DELETE',
-        headers: HEADERTHISCONTENTTYPE,
-        body: JSON.stringify(id),
-      })
-    }
+  deleteActivitie(rows) {
+    return auth._request(`/activities`, {
+      method: "DELETE",
+      body: JSON.stringify({ id: rows[0].id }),
+    });
+  }
 }
 
-export const api = new Api({
-  baseUrl: SERVERNAME
-})
+export const api = new Api({ baseUrl: SERVERNAME });

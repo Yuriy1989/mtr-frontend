@@ -78,3 +78,14 @@
   background-color: #f7f7f7;
   color: #000;
 }
+
+.compact-form .ant-form-item { margin-bottom: 8px; }
+.compact-form .ant-form-item-label > label { font-weight: 500; }
+
+tr.row-status-0 td { background: #fff1f0; }     /* red-1 */
+tr.row-status-10 td { background: #e6f4ff; }    /* blue-1 */
+tr.row-status-20 td { background: #fffbe6; }    /* gold-1 */
+tr.row-status-30 td { background: #f6ffed; }    /* green-1 */
+tr.row-status-40 td { background: #f9f0ff; }    /* purple-1 */
+tr.row-status-50 td { background: #f0f5ff; }    /* geekblue-1 */
+tr.row-status-100 td { background: #e6fffb; }   /* cyan-1 */

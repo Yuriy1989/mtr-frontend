@@ -34,17 +34,12 @@ const CreateApplication = () => {
   const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
   const [orderData, setOrderData] = useState({}); //информация о распоряжении
   const [applicationData, setApplicationData] = useState({}); //информация о движение МТР
-  // const orderData = useSelector((state) => state.orders.orderName);
 
   const navigate = useNavigate();
   const { idApplication } = useParams();
   const { state } = useLocation();
 
-  // console.log('state', state);
   const idOrder = state.key;
-
-  // console.log('tableApplicationData', tableApplicationData);
-  // console.log('tableData', tableData);
 
   //запрос к БД на выгрузку всех МТР из распоряжения
   const getDataOrder = (idOrder) => {
@@ -79,7 +74,6 @@ const CreateApplication = () => {
               return Object.fromEntries(Object.entries(rest));
             })
 
-            // console.log('res in db', newData);
             setTableData(newData);
             setLoad(false);
           })
@@ -91,10 +85,8 @@ const CreateApplication = () => {
     setLoad(true);
     apiApplication.getApplicationById(idApplication)
       .then(res => {
-        // console.log('getDataApplicationId', res);
         apiTableApplication.getTableApplicationById(idApplication)
           .then(res => {
-            // console.log('getTableApplicationById',res);
             res.forEach((item, index) => {
               item.activity = item.tableOrder.activity;
               item.nameMTR =  item.tableOrder.nameMTR;
@@ -110,12 +102,6 @@ const CreateApplication = () => {
               item.application = idApplication;
             })
 
-            // const newData = res.map(obj => {
-            //   const {id, ...rest} = obj;
-            //   return Object.fromEntries(Object.entries(rest));
-            // })
-
-            // console.log('res in db', newData);
             setTableApplicationData(res);
             setLoad(false);
           })

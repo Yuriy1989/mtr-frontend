@@ -1,33 +1,40 @@
 import { HEADERTHISCONTENTTYPE, SERVERNAME } from "../constants/server";
-import { getCookie, setCookie } from "./cookie";
+import { getCookie, setCookie, deleteCookie } from "./cookie";
 
 class Api {
   constructor(options) {
     this._baseUrl = options.baseUrl;
     this._headers = {
-      ...(HEADERTHISCONTENTTYPE || "application/json"),
+      ...(HEADERTHISCONTENTTYPE || { "Content-Type": "application/json" }),
       ...(options.headers || {}),
     };
   }
 
   async _request(path, options = {}) {
+    let refreshPromise = null;
     const url = `${this._baseUrl}${path}`;
-    const headers = { ...this._headers, ...(options.headers || {}) };
-    const token = getCookie("accessToken");
+    let headers = { ...this._headers, ...(options.headers || {}) };
 
+    const token = getCookie("accessToken");
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const res = await fetch(url, { ...options, headers });
+    let res = await fetch(url, {
+      ...options,
+      headers,
+      credentials: "include", // ← чтобы httpOnly refreshToken кука уезжала
+    });
 
     if (res.status === 401) {
-      // Если токен истек, пробуем обновить токен
-      const refreshed = await this.refreshToken();
-      if (refreshed) {
-        // Если обновление прошло успешно, пробуем запрос снова
-        const newToken = getCookie("accessToken");
-        headers.Authorization = `Bearer ${newToken}`;
-        return fetch(url, { ...options, headers });
+      if (!refreshPromise)
+        refreshPromise = this.refreshToken().finally(
+          () => (refreshPromise = null)
+        );
+      const refreshed = await refreshPromise; // ждём один общий рефреш
+      if (refreshed?.access_token) {
+        headers.Authorization = `Bearer ${refreshed.access_token}`;
+        return fetch(url, { ...options, headers, credentials: "include" });
       }
+      throw new Error("Не удалось обновить токен");
     }
 
     if (!res.ok) {
@@ -47,56 +54,61 @@ class Api {
     return res.json();
   }
 
-  // POST /signin -> { access_token, user }
+  // POST /signin -> { access_token, user } ; refreshToken приходит httpOnly-кукой
   async login({ username, password }) {
     const data = await this._request(`/signin`, {
       method: "POST",
       body: JSON.stringify({ username, password }),
     });
+
+    // сохраняем только access
     if (data?.access_token) {
       setCookie("accessToken", data.access_token, {
         expires: 15 * 60,
         path: "/",
       });
-      setCookie("refreshToken", data.refresh_token, {
-        expires: 30 * 24 * 60 * 60,
-        path: "/",
-      });
     }
+
     return data;
   }
 
-  // Функция для обновления токенов
+  // POST /refresh-token -> { access_token }
   async refreshToken() {
-    const res = await fetch(`${this._baseUrl}/auth/refresh-token`, {
+    const res = await fetch(`${this._baseUrl}/refresh-token`, {
       method: "POST",
-      credentials: "include", // Для работы с cookies
+      credentials: "include", // ← сервер сам прочитает httpOnly куку
+      cache: "no-store", // ← чтобы не кэшировался ответ с токеном
     });
-
+    const text = await res.text().catch(() => "");
     if (!res.ok) {
-      throw new Error("Ошибка при обновлении токена");
+      // попробуем вытащить сообщение
+      let message = "";
+      try {
+        message = JSON.parse(text)?.message || "";
+      } catch {}
+      throw {
+        status: res.status,
+        message: message || `Refresh failed (${res.status})`,
+      };
     }
 
-    const data = await res.json();
-    setCookie("accessToken", data.access_token, {
-      expires: 15 * 60,
-      path: "/",
-    });
-    setCookie("refreshToken", data.refresh_token, {
-      expires: 30 * 24 * 60 * 60,
-      path: "/",
-    });
-    return data;
+    // безопасный парсинг json
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      data = {};
+    }
+
+    return data; // { access_token?: string, ... }
   }
 
-  // GET /me -> { user }
   async getMe() {
     return this._request(`/me`, { method: "GET" });
   }
 
   async logout() {
-    setCookie("accessToken", "", { expires: -1, path: "/" });
-    setCookie("refreshToken", "", { expires: -1, path: "/" });
+    deleteCookie("accessToken");
     return true;
   }
 }

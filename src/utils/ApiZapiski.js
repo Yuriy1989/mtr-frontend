@@ -1,33 +1,53 @@
-import { HEADERTHISCONTENTTYPE, SERVERNAME } from "../constants/server";
+import { SERVERNAME } from "../constants/server";
+import { api as auth } from "./ApiAuth";
 
 class ApiZapiski {
   constructor(options) {
     this._baseUrl = options.baseUrl;
   }
 
-  createZapiski() {
-    return fetch(`${this._baseUrl}/zapiski`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
-      body: JSON.stringify(),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+  createZapiski(idUSer, regionIds) {
+    const data = { id: idUSer, region: Array.isArray(regionIds) ? regionIds : undefined };
+    return auth._request(`/zapiski`, { method: "POST", body: JSON.stringify(data) });
   }
 
   getDataForZapiski() {
-    console.log('1');
-    return fetch(`${this._baseUrl}/vl06`, {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/vl06`, { method: "GET" });
+  }
+
+  getIdZapiski(id) {
+    return auth._request(`/zapiski/${id}`, { method: "GET" });
+  }
+
+  getAllZapiski() {
+    return auth._request(`/zapiski`, { method: "GET" });
+  }
+
+  deleteZapiska(id) {
+    return auth._request(`/zapiski/${id}`, { method: "DELETE" });
+  }
+
+  updateStatus(id, status) {
+    return auth._request(`/zapiski/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    });
+  }
+
+  patchZapiska(id, payload) {
+    return auth._request(`/zapiski/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  sendToWork(id) {
+    return auth._request(`/zapiski/${id}/send`, { method: "PATCH" });
+  }
+
+  sendToSent50(id) {
+    return auth._request(`/zapiski/${id}/send50`, { method: "PATCH" });
   }
 }
 
-export const api = new ApiZapiski({
-  baseUrl: SERVERNAME
-})
+export const api = new ApiZapiski({ baseUrl: SERVERNAME });

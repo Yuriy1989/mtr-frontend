@@ -1,148 +1,148 @@
 import {
-    FileDoneOutlined,
-    FileTextOutlined,
-    LaptopOutlined,
-} from '@ant-design/icons';
+  FileDoneOutlined,
+  FileTextOutlined,
+  LaptopOutlined,
+} from "@ant-design/icons";
 
-const menuLevel_2_Orders = [
-    {
-        'name': 'Создать',
-        'url':'/order'
-    },
-    {
-        'name': 'Просмотр',
-        'url':'/showOrders'
-    },
+const menuLevel_2_Settings = [
+  {
+    name: "Журнал",
+    url: "/settings/journal",
+    rolesRequired: [101],
+  },
 ];
 
 export const menu_CreateOrders = [
   {
-      'icon': FileDoneOutlined,
-      'nameMenu': 'Выход',
-      'url':'/'
+    icon: FileDoneOutlined,
+    nameMenu: "Выход",
+    url: "/",
   },
   {
-      'icon': FileDoneOutlined,
-      'nameMenu': 'Просмотр',
-      'url':'/showOrders'
+    icon: FileDoneOutlined,
+    nameMenu: "Просмотр",
+    url: "/showOrders",
   },
 ];
 
 const menuLevel_2_Apllication = [
   {
-      'name': 'Сформировать',
-      'url':'/application'
+    name: "Сформировать",
+    url: "/application",
   },
   {
-      'name': 'Просмотр',
-      'url':'/showApplications'
+    name: "Реестр",
+    url: "/showApplications",
   },
 ];
 
 const menuLevel_2_Request = [
   {
-      'name': 'На рассмотрении',
-      'url':'/application'
+    name: "На согласование",
+    url: "/transport-requests"
   },
   {
-      'name': 'На согласовании',
-      'url':'/showApplications'
-  },
-  {
-    'name': 'Реестр',
-    'url':'/showApplications'
+    name: "Реестр",
+    url: "/transport-requests/registry"
   },
 ];
-const menuLevel_2_PDO = [
-  {
-      'name': 'Приложение № 3',
-      'url':'/application3'
-  },
-  {
-      'name': 'Другие',
-      'url':'/showApplication'
-  },
-];
+
 export const menuLevel_2_Directories = [
-    {
-        'name': 'Пользователи',
-        'url':'/users'
-    },
-    {
-        'name': 'Склады',
-        'url':'/storages'
-    },
-    {
-        'name': 'Отделы',
-        'url':'/departments'
-    },
-    {
-        'name': 'Участки',
-        'url':'/regions'
-    },
-    {
-        'name': 'Филиалы',
-        'url':'/filials'
-    },
-    {
-        'name': 'Объекты',
-        'url':'/activities'
-    },
-    {
-        'name': 'Режимы доставки',
-        'url':'/deliveries'
-    },
-    {
-        'name': 'Единицы изменения',
-        'url':'/dimensions'
-    },
-    {
-      'name': 'Импорт данных',
-      'url':'/importVL06'
-    },
+  {
+    name: "Пользователи",
+    url: "/users",
+    // виден только Админу (роль 100)
+    rolesRequired: [100],
+  },
+  {
+    name: "Склады",
+    url: "/storages",
+    rolesRequired: [100],
+  },
+  {
+    name: "Отделы",
+    url: "/departments",
+    rolesRequired: [100],
+  },
+  {
+    name: "Участки",
+    url: "/regions",
+    rolesRequired: [100],
+  },
+  {
+    name: "Филиалы",
+    url: "/filials",
+    rolesRequired: [100],
+  },
+  {
+    name: "Объекты",
+    url: "/activities",
+    rolesRequired: [100],
+  },
+  {
+    name: "Режимы доставки",
+    url: "/deliveries",
+    rolesRequired: [100],
+  },
+  {
+    name: "Единицы изменения",
+    url: "/dimensions",
+    rolesRequired: [100],
+  },
+  {
+    name: "Импорт данных",
+    url: "/importVL06",
+    rolesRequired: [100, 11],
+  },
 ];
 
 export const OBJECT_MENU = [
-    {
-        'icon': FileDoneOutlined,
-        'nameMenu': 'Главная',
-        'menuLevel_2': [],
-        'url': '/'
-    },
-    {
-        'icon': FileDoneOutlined,
-        'nameMenu': 'Служебные записки',
-        'menuLevel_2': [],
-        'url': '/zapiska'
-    },
-    {
-        'icon': FileDoneOutlined,
-        'nameMenu': 'Распоряжения',
-        'menuLevel_2': menuLevel_2_Orders,
-    },
-    {
-        'icon': FileTextOutlined,
-        'nameMenu': 'Движение МТР',
-        'menuLevel_2': menuLevel_2_Apllication,
-    },
-    {
-      'icon': FileTextOutlined,
-      'nameMenu': 'Заявки на автотранспорт',
-      'menuLevel_2': menuLevel_2_Request,
-    },
-    {
-        'icon': FileTextOutlined,
-        'nameMenu': 'Отчеты',
-        'menuLevel_2': menuLevel_2_PDO,
-    },
-    {
-        'icon': FileTextOutlined,
-        'nameMenu': 'Справочники',
-        'menuLevel_2': menuLevel_2_Directories,
-    },
-    {
-        'icon': LaptopOutlined,
-        'nameMenu': 'Настройки',
-        'menuLevel_2': menuLevel_2_Orders,
-    }
-]
+  {
+    icon: FileDoneOutlined,
+    nameMenu: "Главная",
+    menuLevel_2: [],
+    url: "/",
+  },
+  {
+    icon: FileDoneOutlined,
+    nameMenu: "Служебные записки",
+    menuLevel_2: [],
+    url: "/zapiska",
+    rolesRequired: [100, 30, 20, 11],
+  },
+  {
+    icon: FileTextOutlined,
+    nameMenu: "Движение МТР",
+    menuLevel_2: menuLevel_2_Apllication,
+    rolesRequired: [100, 20, 30, 40, 50],
+  },
+  {
+    icon: FileTextOutlined,
+    nameMenu: "Заявки на транспорт",
+    menuLevel_2: menuLevel_2_Request,
+    rolesRequired: [100, 20, 30],
+  },
+  {
+    nameMenu: "Отчёты",
+    icon: require("@ant-design/icons").BarChartOutlined,
+    rolesRequired: [100, 40, 50, 20],
+    menuLevel_2: [
+      {
+        name: "Приложение 3",
+        url: "/reports/app3",
+      },
+      { name: "Сводная по Приложениям 3", url: "/reports/app3-summary" },
+    ],
+  },
+  {
+    icon: FileTextOutlined,
+    nameMenu: "Справочники",
+    menuLevel_2: menuLevel_2_Directories,
+  },
+  {
+    icon: LaptopOutlined,
+    nameMenu: "Настройки",
+    menuLevel_2: menuLevel_2_Settings,
+    rolesRequired: [100],
+  },
+];

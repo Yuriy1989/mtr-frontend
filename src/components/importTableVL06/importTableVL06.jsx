@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { DatePicker, InputNumber } from "antd";
+import dayjs from "dayjs";
 import {
   EditOutlined,
   DeleteOutlined,
@@ -14,13 +15,22 @@ import {
   Space,
   ConfigProvider,
   Select,
+  Row,
+  Col,
+  Tag,
+  Tooltip,
 } from "antd";
 import ru_RU from "antd/locale/ru_RU";
 import Highlighter from "react-highlight-words";
 import "./ImportTableVL06.css"; // Подключаем файл стилей
+import {
+  STATUS_FOR_MTR,
+  statusColor,
+  STATUS_SHORT_FOR_MTR,
+  normalizeStatus,
+} from "../../constants/status";
 
-const ImportTableVL06 = ({ initialData }) => {
-  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
+const ImportTableVL06 = ({ initialData, setData }) => {
   const [tableData, setTableData] = useState(initialData); // Управляем состоянием данных таблицы
   const [isEditing, setIsEditing] = useState(false);
   const [editingRow, setEditingRow] = useState(null); // Состояние текущей строки для редактирования
@@ -30,14 +40,36 @@ const ImportTableVL06 = ({ initialData }) => {
   const [searchText, setSearchText] = useState("");
   const [searchedColumn, setSearchedColumn] = useState("");
   const searchInput = useRef(null);
+  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const [form] = Form.useForm();
-  const navigate = useNavigate();
+
+  // "1/28/25" (MM/DD/YY) -> dayjs
+  const parseUsShortDate = (str) => {
+    if (!str) return null;
+    // безопасный парсинг "M/D/YY"
+    const parts = str.split("/");
+    if (parts.length !== 3) return null;
+    let [m, d, y] = parts.map((p) => parseInt(p, 10));
+    if (y < 100) y = 2000 + y; // 25 -> 2025 (при необходимости подстрой)
+    const dt = dayjs(new Date(y, m - 1, d));
+    return dt.isValid() ? dt : null;
+  };
+
+  // dayjs -> "YYYY.MM.DD"
+  const formatDotDate = (djs) => (djs ? djs.format("YYYY.MM.DD") : "");
 
   const handleSearch = (selectedKeys, confirm, dataIndex) => {
     confirm();
     setSearchText(selectedKeys[0]);
     setSearchedColumn(dataIndex);
   };
+
+  const statusOptions = Object.entries(STATUS_FOR_MTR).map(
+    ([value, label]) => ({
+      value: Number(value),
+      label,
+    })
+  );
 
   const getColumnSearchProps = (dataIndex) => ({
     filterDropdown: ({
@@ -158,22 +190,75 @@ const ImportTableVL06 = ({ initialData }) => {
 
   // Функция редактирования строки
   const onEdit = (record) => {
-    setIsEditing(true); // Открываем модальное окно
-    setEditingRow(record); // Устанавливаем текущую строку для редактирования
-    form.setFieldsValue(record); // Заполняем форму текущими данными строки
+    setIsEditing(true);
+    setEditingRow(record);
+
+    const djs =
+      record.vacationOfTheMaterial && record.vacationOfTheMaterial.includes(".")
+        ? dayjs(record.vacationOfTheMaterial, "YYYY.MM.DD", true)
+        : parseUsShortDate(record.vacationOfTheMaterial);
+
+    form.setFieldsValue({
+      nameMTR: record.nameMTR ?? "",
+      address: record.address ?? "",
+      supply: record.supply ?? "",
+      factory: record.factory ?? "",
+      storage: record.storage ?? "",
+      vacationOfTheMaterial: djs && djs.isValid() ? djs : null,
+      material: record.material ?? "",
+      party: record.party ?? "",
+      basic: record.basic ?? "",
+      supplyVolume:
+        typeof record.supplyVolume === "number"
+          ? record.supplyVolume
+          : parseFloat(record.supplyVolume) || 0,
+      created: record.created ?? "",
+      status: normalizeStatus(record.status),
+    });
   };
 
   // Функция сохранения изменений
-  const onSave = () => {
-    form.validateFields().then((values) => {
-      console.log("Updated values:", values);
-      const updatedData = tableData.map((row) =>
-        row.key === editingRow.key ? { ...row, ...values } : row
-      );
-      setTableData(updatedData); // Обновляем данные таблицы
-      setIsEditing(false);
-      setEditingRow(null);
-    });
+  const onSave = async () => {
+    // 1) валидируем форму
+    const values = await form.validateFields();
+
+    // 2) нормализуем поля
+    const toNumber = (v) => {
+      if (typeof v === "number") return v;
+      if (typeof v === "string") {
+        const n = Number(v.replace(",", ".").trim());
+        return Number.isFinite(n) ? n : 0;
+      }
+      return 0;
+    };
+
+    const payload = {
+      ...editingRow,
+      nameMTR: values.nameMTR?.trim() ?? "",
+      address: values.address?.trim() ?? "",
+      supply: values.supply?.trim() ?? "",
+      factory: values.factory?.trim() ?? "",
+      storage: values.storage?.trim() ?? "",
+      vacationOfTheMaterial: values.vacationOfTheMaterial
+        ? formatDotDate(values.vacationOfTheMaterial) // YYYY.MM.DD
+        : "",
+      material: values.material?.trim() ?? "",
+      party: values.party?.trim() ?? "",
+      basic: values.basic?.trim() ?? "",
+      created: values.created?.trim() ?? "",
+      supplyVolume: toNumber(values.supplyVolume),
+      status: normalizeStatus(values.status),
+    };
+    // 3) обновляем локальные данные
+    const updatedData = tableData.map((row) =>
+      row.key === editingRow.key ? payload : row
+    );
+    setTableData(updatedData);
+    setData(updatedData);
+
+    // 4) выходим из режима редактирования
+    setIsEditing(false);
+    setEditingRow(null);
   };
 
   // Функция отмены редактирования
@@ -184,13 +269,13 @@ const ImportTableVL06 = ({ initialData }) => {
 
   // Функция удаления одной строки
   const onDeleteRow = (key) => {
-    const updatedData = tableData.filter((row) => row.key !== key);
+    const updatedData = initialData.filter((row) => row.key !== key);
     handlePaginationAfterUpdate(updatedData);
   };
 
   // Функция удаления нескольких выбранных строк
   const onDeleteSelectedRows = () => {
-    const updatedData = tableData.filter(
+    const updatedData = initialData.filter(
       (row) => !selectedRowKeys.includes(row.key)
     );
     setSelectedRowKeys([]);
@@ -198,7 +283,7 @@ const ImportTableVL06 = ({ initialData }) => {
   };
 
   const handlePaginationAfterUpdate = (updatedData) => {
-    setTableData(updatedData);
+    setData(updatedData);
     const newTotalPages = Math.ceil(updatedData.length / pageSize);
 
     // Обновляем текущую страницу, если текущая превышает новое число страниц
@@ -208,7 +293,6 @@ const ImportTableVL06 = ({ initialData }) => {
   };
 
   const onSelectChange = (newSelectedRowKeys) => {
-    console.log("selectedRowKeys changed: ", newSelectedRowKeys);
     setSelectedRowKeys(newSelectedRowKeys);
   };
 
@@ -226,6 +310,44 @@ const ImportTableVL06 = ({ initialData }) => {
       width: 20,
       render: (_, __, index) => (currentPage - 1) * pageSize + index + 1, // Сквозная нумерация строк
       fixed: "left",
+    },
+    {
+      title: "Статус",
+      dataIndex: "status",
+      key: "status",
+      fixed: "left",
+      width: 88,
+      align: "center",
+      filters: Object.entries(STATUS_FOR_MTR).map(([v, text]) => ({
+        text,
+        value: Number(v),
+      })),
+      onFilter: (value, record) =>
+        Number(record.status ?? 10) === Number(value),
+      sorter: (a, b) => Number(a.status ?? 10) - Number(b.status ?? 10),
+      render: (value) => {
+        const code = Number(value ?? 10);
+        const textFull = STATUS_FOR_MTR[code] || "—";
+        const textShort = STATUS_SHORT_FOR_MTR[code] || textFull;
+
+        return (
+          <Tooltip title={textFull}>
+            <Tag
+              color={statusColor(code)}
+              style={{
+                paddingInline: 6, // ужимаем горизонтальные отступы
+                height: 22,
+                lineHeight: "22px",
+                fontSize: 12, // компактнее шрифт
+                marginInline: 0, // чтобы не раздвигать колонку
+                whiteSpace: "nowrap",
+              }}
+            >
+              {textShort}
+            </Tag>
+          </Tooltip>
+        );
+      },
     },
     {
       title: "Действия",
@@ -302,6 +424,18 @@ const ImportTableVL06 = ({ initialData }) => {
           b.vacationOfTheMaterial || ""
         ),
       ...getColumnSearchProps("vacationOfTheMaterial"),
+      render: (text) => {
+        if (!text) return "—";
+
+        const date = new Date(text); // Превращаем "1/28/25" в объект Date
+        if (isNaN(date)) return text; // если не смогли распарсить — выводим как есть
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
+      },
     },
     {
       title: "Материал",
@@ -332,9 +466,20 @@ const ImportTableVL06 = ({ initialData }) => {
       dataIndex: "supplyVolume",
       key: "supplyVolume",
       width: 150,
+      align: "right",
       defaultSortOrder: "descend",
-      sorter: (a, b) => a.supplyVolume - b.supplyVolume, // Числовая сортировка
-      ...getColumnSearchProps("supplyVolume"),
+      sorter: (a, b) => {
+        const av =
+          typeof a.supplyVolume === "number"
+            ? a.supplyVolume
+            : parseFloat(a.supplyVolume) || 0;
+        const bv =
+          typeof b.supplyVolume === "number"
+            ? b.supplyVolume
+            : parseFloat(b.supplyVolume) || 0;
+        return av - bv;
+      },
+      ...getColumnSearchProps("supplyVolume"), // поиск оставляем строковым ("вхождение")
     },
     {
       title: "Создал",
@@ -348,101 +493,200 @@ const ImportTableVL06 = ({ initialData }) => {
 
   return (
     <>
-      {tableData ? (
-        <>
-          <ConfigProvider locale={ru_RU}>
-            <Space style={{ marginTop: 16 }}>
-              <Button
-                size="small"
-                type="primary"
-                danger
-                icon={<DeleteOutlined />}
-                onClick={onDeleteSelectedRows}
-                disabled={selectedRowKeys.length === 0}
-              >
-                Удалить выбранные
-              </Button>
-            </Space>
-            <Table
-              rowSelection={rowSelection}
-              className="custom-table" // Применяем стили через className
-              columns={columns}
-              dataSource={tableData}
-              scroll={{
-                x: "max-content",
-                y: 550 /* Уменьшение высоты прокрутки */,
-              }}
-              pagination={{
-                pageSize,
-                size: "small",
-                current: currentPage,
-                showSizeChanger: false, // Отключаем встроенный выбор размера
-                onChange: (page) => {
-                  setCurrentPage(page);
-                },
-              }}
-              showSorterTooltip={{
-                target: "sorter-icon",
-              }}
-              bordered
-              footer={() => (
-                <Space>
-                  <span>Всего строк: {tableData.length}</span>
-                  <Select
-                    value={pageSize}
-                    onChange={(value) => {
-                      setPageSize(value);
-                      setCurrentPage(1); // Сбрасываем на первую страницу при изменении размера
-                    }}
-                    options={pageSizeOptions.map((size) => ({
-                      value: size,
-                      label: `${size} на странице`,
-                    }))}
-                    style={{ width: 150 }}
-                  />
-                </Space>
-              )}
-            />
+      <ConfigProvider locale={ru_RU}>
+        <Space style={{ marginTop: 16 }}>
+          <Button
+            size="small"
+            type="primary"
+            danger
+            icon={<DeleteOutlined />}
+            onClick={onDeleteSelectedRows}
+            disabled={selectedRowKeys.length === 0}
+          >
+            Удалить выбранные
+          </Button>
+        </Space>
 
-            <Modal
-              title="Редактировать данные"
-              open={isEditing}
-              onOk={onSave}
-              onCancel={onCancel}
-            >
-              <Form form={form} layout="vertical">
+        {/* Таблица показываем, только если есть данные */}
+        {Array.isArray(initialData) && initialData.length > 0 ? (
+          <Table
+            rowSelection={rowSelection}
+            className="custom-table"
+            columns={columns}
+            dataSource={initialData}
+            scroll={{ x: "max-content", y: 550 }}
+            pagination={{
+              pageSize,
+              size: "small",
+              current: currentPage,
+              showSizeChanger: false,
+              onChange: (page) => setCurrentPage(page),
+            }}
+            showSorterTooltip={{ target: "sorter-icon" }}
+            bordered
+            rowClassName={(record) =>
+              Number(record.status) === 0 ? "row-deleted" : ""
+            }
+            footer={() => (
+              <Space>
+                <span>Всего строк: {initialData.length}</span>
+                <Select
+                  value={pageSize}
+                  onChange={(value) => {
+                    setPageSize(value);
+                    setCurrentPage(1);
+                  }}
+                  options={pageSizeOptions.map((size) => ({
+                    value: size,
+                    label: `${size} на странице`,
+                  }))}
+                  style={{ width: 150 }}
+                />
+              </Space>
+            )}
+          />
+        ) : (
+          <div style={{ padding: 8, color: "#999" }}>
+            Данные отсутствуют. Загрузите файл для импорта.
+          </div>
+        )}
+
+        {/* Модалка с формой — ВСЕГДА смонтирована */}
+        <Modal
+          title="Редактировать данные"
+          open={isEditing}
+          onOk={onSave}
+          onCancel={onCancel}
+          centered
+          destroyOnClose={false} // не размонтируем форму при закрытии
+          width={720}
+          style={{ top: 16 }}
+          styles={{
+            body: { padding: 12, maxHeight: "70vh", overflow: "auto" },
+          }}
+        >
+          <Form form={form} layout="vertical" className="compact-form" preserve>
+            {/* 1-я строка: Название */}
+            <Row gutter={[12, 8]}>
+              <Col span={24}>
                 <Form.Item
-                  name="material"
-                  label="Материал"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Пожалуйста, введите материал!",
-                    },
-                  ]}
+                  name="nameMTR"
+                  label="Название"
+                  rules={[{ required: true, message: "Введите название!" }]}
                 >
-                  <Input />
+                  <Input placeholder="Название" />
                 </Form.Item>
+              </Col>
+            </Row>
+
+            {/* 2-я строка: Адрес + Создал */}
+            <Row gutter={[12, 8]}>
+              <Col xs={24} md={14}>
+                <Form.Item name="address" label="Имя получателя материала">
+                  <Input placeholder="Получатель" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={10}>
+                <Form.Item name="created" label="Создал">
+                  <Input placeholder="ФИО" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* 3-я строка: Поставка + Завод + Склад */}
+            <Row gutter={[12, 8]}>
+              <Col xs={24} md={8}>
                 <Form.Item
                   name="supply"
                   label="Поставка"
+                  rules={[{ required: true, message: "Введите поставку!" }]}
+                >
+                  <Input placeholder="Поставка" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item name="factory" label="Завод">
+                  <Input placeholder="Завод" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item name="storage" label="Склад">
+                  <Input placeholder="Склад" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* 4-я строка: Материал + Партия + Базовая ЕИ */}
+            <Row gutter={[12, 8]}>
+              <Col xs={24} md={10}>
+                <Form.Item
+                  name="material"
+                  label="Материал"
+                  rules={[{ required: true, message: "Введите материал!" }]}
+                >
+                  <Input placeholder="Материал" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={7}>
+                <Form.Item name="party" label="Партия">
+                  <Input placeholder="Партия" />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={7}>
+                <Form.Item name="basic" label="Базовая ЕИ">
+                  <Input placeholder="Единица" />
+                </Form.Item>
+              </Col>
+            </Row>
+
+            {/* 5-я строка: Дата + Объем поставки */}
+            <Row gutter={[12, 8]}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="vacationOfTheMaterial"
+                  label="Д/Отпуска материала"
+                >
+                  <DatePicker
+                    style={{ width: "100%" }}
+                    format="YYYY.MM.DD"
+                    allowClear
+                    inputReadOnly
+                  />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="supplyVolume"
+                  label="Объем поставки"
                   rules={[
-                    {
-                      required: true,
-                      message: "Пожалуйста, введите поставку!",
-                    },
+                    { required: true, message: "Введите объем поставки!" },
                   ]}
                 >
-                  <Input />
+                  <InputNumber
+                    style={{ width: "100%" }}
+                    min={0}
+                    placeholder="0"
+                  />
                 </Form.Item>
-                {/* Добавьте другие поля здесь по аналогии */}
-              </Form>
-            </Modal>
-          </ConfigProvider>
-        </>
-      ) : (
-        ""
-      )}
+              </Col>
+            </Row>
+            <Row gutter={[12, 8]}>
+              <Col xs={24} md={12}>
+                <Form.Item
+                  name="status"
+                  label="Статус"
+                  rules={[{ required: true, message: "Выберите статус!" }]}
+                >
+                  <Select
+                    options={statusOptions}
+                    placeholder="Выберите статус"
+                  />
+                </Form.Item>
+              </Col>
+            </Row>
+          </Form>
+        </Modal>
+      </ConfigProvider>
     </>
   );
 };

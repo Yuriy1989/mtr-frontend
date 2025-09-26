@@ -10,13 +10,12 @@ import {
   Button,
 } from "antd";
 import SubmitButton from "../components/button/Button";
-import EditableCell from "../components/editTableCell/EditTableCell";
 import { api } from "../utils/ApiDirectories";
 import { apiUsers } from "../utils/ApiUsers";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import TableDirectories from "../components/dataTable/DataTable";
 import { v4 as uuidv4 } from "uuid";
-import { TextContext } from "../components/app/App";
+import { RULES } from "../constants/rules"; // поправьте путь при необходимости
 
 const { Option } = Select;
 
@@ -160,7 +159,6 @@ const Users = () => {
 
   // передаем значение из таблицы в input для редактирования и сохраняем key выбранной строки
   const edit = (record) => {
-    console.log("record", record);
     formInput.setFieldsValue({
       ...record,
       department: departments
@@ -172,17 +170,14 @@ const Users = () => {
       region: regions
         .find((r) => r.nameRegion === record.region)
         ?.id?.toString(),
-      roles: record.roles.map((role) => {
-        const roleMap = {
-          Пользователь: "10",
-          "Права импорта форм VL06": "11",
-          Приемосдатчик: "20",
-          "Работник склада": "30",
-          Руководитель: "40",
-          Администратор: "100",
-        };
-        return roleMap[role];
-      }),
+      roles: record.roles
+        .map((roleLabel) => {
+          const found = Object.entries(RULES).find(
+            ([, label]) => label === roleLabel
+          );
+          return found ? String(found[0]) : null; // вернуть строковый ID
+        })
+        .filter(Boolean),
     });
     setIsEditingForm(true);
     setEditingUserId(record.id);
@@ -262,17 +257,8 @@ const Users = () => {
     apiUsers
       .getUsers()
       .then((res) => {
-        const roleMap = {
-          10: "Пользователь",
-          11: "Права импорта форм VL06",
-          20: "Приемосдатчик",
-          30: "Работник склада",
-          40: "Руководитель",
-          100: "Администратор",
-        };
-
         const formattedUsers = res.map((item, n) => {
-          const roles = item.roles?.map((roleId) => roleMap[roleId]) || [];
+          const roles = item.roles?.map((roleId) => RULES[roleId]) || [];
           return {
             id: item.id,
             key: `${uuidv4()}`,
@@ -293,9 +279,6 @@ const Users = () => {
       })
       .catch((err) => console.log(err));
   };
-
-  const userAuth = useContext(TextContext);
-  // console.log("userAuth", userAuth);
 
   useEffect(() => {
     getDepartmentsAll();
@@ -484,17 +467,16 @@ const Users = () => {
         >
           <Form.Item
             name="roles"
-            style={{ minWidth: 400 }}
+            style={{ minWidth: 300 }}
             label="Роли"
             rules={[{ required: true, message: "Выберите хотя бы одну роль" }]}
           >
             <Checkbox.Group>
-              <Checkbox value="10">Пользователь</Checkbox>
-              <Checkbox value="11">Права импорта форм VL06</Checkbox>
-              <Checkbox value="20">Приемосдатчик</Checkbox>
-              <Checkbox value="30">Работник склада</Checkbox>
-              <Checkbox value="40">Руководитель</Checkbox>
-              <Checkbox value="100">Администратор</Checkbox>
+              {Object.entries(RULES).map(([id, label]) => (
+                <Checkbox key={id} value={String(id)}>
+                  {label}
+                </Checkbox>
+              ))}
             </Checkbox.Group>
           </Form.Item>
         </div>

@@ -1,58 +1,42 @@
-import { HEADERTHISCONTENTTYPE, SERVERNAME } from "../constants/server";
+import { SERVERNAME } from "../constants/server";
+import { api as auth } from "./ApiAuth";
 
 class ApiTable {
   constructor(options) {
     this._baseUrl = options.baseUrl;
   }
 
-  //сохрание данных из таблицы распоряжения
+  // сохранение данных из таблицы распоряжения
   createTableOrder(data) {
-    return fetch(`${this._baseUrl}/table-order`, {
-      method: 'POST',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/table-order`, {
+      method: "POST",
       body: JSON.stringify(data),
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    });
   }
 
-  //выгрузка данных из таблицы по ID распоряжения
+  // данные по ID распоряжения
   getTableOrder(id) {
-    return fetch(`${this._baseUrl}/table-order/${id}`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/table-order/${id}`, { method: "GET" });
   }
 
-   //выгрузка всех данных
+  // все распоряжения
   getTableOrders() {
-    return fetch(`${this._baseUrl}/orders`, {
-      method: 'GET',
-      headers: HEADERTHISCONTENTTYPE,
-    })
-      .then(res => res.ok ? res.json() : Promise.reject(res.status))
-      .catch(console.log)
+    return auth._request(`/orders`, { method: "GET" });
   }
 
   patchTableOrder(data) {
-    return fetch(`${this._baseUrl}/table-order`, {
-      method: 'PATCH',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/table-order`, {
+      method: "PATCH",
       body: JSON.stringify(data),
-    })
+    });
   }
 
   deleteTableOrder(data) {
-    return fetch(`${this._baseUrl}/table-order`, {
-      method: 'DELETE',
-      headers: HEADERTHISCONTENTTYPE,
+    return auth._request(`/table-order`, {
+      method: "DELETE",
       body: JSON.stringify(data),
-    })
+    });
   }
 }
 
-export const apiTable = new ApiTable({
-  baseUrl: SERVERNAME
-})
+export const apiTable = new ApiTable({ baseUrl: SERVERNAME });

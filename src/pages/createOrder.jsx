@@ -140,7 +140,6 @@ const CreateOrder = () => {
       const updatedTableData = tableData.filter(item => !data.some(row => row.id === item.id));
       setTableData(updatedTableData);
 
-      console.log("Table data updated successfully");
     } catch (error) {
       console.error("An error occurred while deleting rows:", error);
     }

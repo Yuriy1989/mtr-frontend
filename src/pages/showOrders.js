@@ -77,7 +77,6 @@ const ShowOrders = () => {
   const getOrders = () => {
     apiOrder.getOrders()
       .then(res => {
-        console.log('res', res);
         const formattedOrders = res.map((item, index) => {
           var date = new Date(item.createdAt);
           return {

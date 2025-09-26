@@ -148,7 +148,6 @@ const Activities = () => {
   const getActivities = () => {
     api.getActivitiesAll()
       .then(res => {
-        console.log('resssss', res);
         const formattedActivities = res.map((item, n) => {
           return {
             id: item.id,
