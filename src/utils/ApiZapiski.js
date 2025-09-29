@@ -7,8 +7,14 @@ class ApiZapiski {
   }
 
   createZapiski(idUSer, regionIds) {
-    const data = { id: idUSer, region: Array.isArray(regionIds) ? regionIds : undefined };
-    return auth._request(`/zapiski`, { method: "POST", body: JSON.stringify(data) });
+    const data = {
+      id: idUSer,
+      region: Array.isArray(regionIds) ? regionIds : undefined,
+    };
+    return auth._request(`/zapiski`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   getDataForZapiski() {
@@ -19,8 +25,13 @@ class ApiZapiski {
     return auth._request(`/zapiski/${id}`, { method: "GET" });
   }
 
-  getAllZapiski() {
-    return auth._request(`/zapiski`, { method: "GET" });
+  getAllZapiski(params) {
+    // params?: { from?: string; to?: string }
+    const qs = new URLSearchParams();
+    if (params?.from) qs.set("from", params.from);
+    if (params?.to) qs.set("to", params.to);
+    const q = qs.toString();
+    return auth._request(`/zapiski${q ? `?${q}` : ""}`, { method: "GET" });
   }
 
   deleteZapiska(id) {

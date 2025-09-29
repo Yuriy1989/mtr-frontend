@@ -8,17 +8,12 @@ import {
   Spin,
   Input,
   ConfigProvider,
-  Tabs,
   Card,
   App,
   Modal,
   Tag,
 } from "antd";
-import {
-  DownloadOutlined,
-  SearchOutlined,
-  FileExcelOutlined,
-} from "@ant-design/icons";
+import { SearchOutlined, FileExcelOutlined } from "@ant-design/icons";
 import "../theme/Application.css";
 import handleExportToExcel from "../utils/export/UtilsExport";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -31,6 +26,7 @@ import {
   statusColor,
   normalizeStatus,
 } from "../constants/status";
+import StatusTag from "../components/status/StatusTag";
 
 const ALLOWED_STATUSES = [20, 30];
 const SELECTABLE_STATUS = 30;
@@ -95,6 +91,7 @@ const DirectionCell = ({ zapiskaId, regionIds, regions, cache, setCache }) => {
     };
 
     run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zapiskaId, regionIds, regions, cache, setCache]);
 
   if (loading && cache[zapiskaId] === undefined) return <Spin size="small" />;
@@ -103,9 +100,6 @@ const DirectionCell = ({ zapiskaId, regionIds, regions, cache, setCache }) => {
   if (!val || val === "—") return <>—</>;
   return (
     <Space size={4} wrap>
-      {/* {val.split(", ").map((name) => (
-        <Tag key={name}>{name}</Tag>
-      ))} */}
       {val.split(", ").map((regionName) => (
         <Tag key={regionName}>{regionName}</Tag>
       ))}
@@ -117,12 +111,10 @@ const Application = () => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]); // служебные записки
   const [load, setLoad] = useState(false);
-  const [tableData, setTableData] = useState([]); // МТР из вкладки «Из МТР»
   const [exportingId, setExportingId] = useState(null);
 
   // Справочник направлений (регионы)
   const [regions, setRegions] = useState([]); // массив { id, nameRegion, codeRegion[] ... }
-  // Кэш «Направления» по id записки: { [zapiskaId]: "Югорское УМТСиК, ..." }
   const [directionsCache, setDirectionsCache] = useState({});
 
   const [pagination, setPagination] = useState({
@@ -201,6 +193,12 @@ const Application = () => {
       created: row?.vl06?.created,
       express: row?.express || "",
       note: row?.note || "",
+      repairObjectName:
+        row.repairObjectName ??
+        row.objectName ??
+        row.repairObject ??
+        row.vl06?.repairObjectName ??
+        "",
     }));
 
   const getRegionNameByStorage = (storageCode, regionsArr) => {
@@ -270,6 +268,7 @@ const Application = () => {
     slice.forEach((id) => {
       resolveDirectionForZapiska(id, regions, setDirectionsCache);
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [globalQuery, filteredOrders, regions, directionsCache]);
 
   const handleExportZapiska = async (zapiskaId) => {
@@ -326,7 +325,7 @@ const Application = () => {
       });
       const upsertRes = await apiApplications.saveAppendix3({
         zapiskaId: Number(selectedZapiska.id),
-        userId: user?.id, // ← добавили
+        userId: user?.id,
         items,
       });
 
@@ -371,6 +370,7 @@ const Application = () => {
           № {r.id} от {formatDateShort(r.createdAt)}
         </span>
       ),
+      // eslint-disable-next-line no-dupe-keys
       render: (_, r) => (
         <NavLink
           to={`/editZapiskaFromImport/${r.id}`}
@@ -596,183 +596,146 @@ const Application = () => {
         Формирование формы для Распоряжения № 3
       </Divider>
       <div className="zapiski-page">
-                <Card className="zapiski-card" bordered>
-                  <Space
-                    direction="vertical"
-                    size="middle"
-                    style={{ width: "100%" }}
-                  >
-                    {/* Верхняя панель: кнопка + общий поиск по запискам и направлениям */}
+        <Card className="zapiski-card" bordered>
+          <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+            {/* Верхняя панель: кнопка + общий поиск по запискам и направлениям */}
 
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <Button
-                        type="primary"
-                        disabled={
-                          !selectedZapiska ||
-                          normalizeStatus(selectedZapiska?.status) !==
-                            SELECTABLE_STATUS
-                        }
-                        onClick={() => setShowCreateModal(true)}
-                      >
-                        Создать приложение № 3
-                      </Button>
+            <div style={{ display: "flex", gap: 8 }}>
+              <Button
+                type="primary"
+                disabled={
+                  !selectedZapiska ||
+                  normalizeStatus(selectedZapiska?.status) !== SELECTABLE_STATUS
+                }
+                onClick={() => setShowCreateModal(true)}
+              >
+                Создать приложение № 3
+              </Button>
 
-                      <Input
-                        allowClear
-                        size="middle"
-                        prefix={<SearchOutlined />}
-                        placeholder="Поиск по служебным запискам и направлениям…"
-                        value={globalQuery}
-                        onChange={(e) => setGlobalQuery(e.target.value)}
-                        style={{ flex: 1 }}
-                      />
-                    </div>
-                    <Space size="small" wrap style={{ width: "100%" }}>
-                      {Object.entries(STATUS_FOR_ZAPISKA).map(
-                        ([code, label]) => {
-                          const c = Number(code);
-                          if (!ALLOWED_STATUSES.includes(c)) return null; // показываем только 20 и 30
-                          const count = (filteredOrders || []).filter(
-                            (z) => normalizeStatus(z.status) === c
-                          ).length;
-                          return (
-                            <Tag
-                              key={code}
-                              color={statusColor(c)}
-                              style={{ padding: "2px 8px" }}
-                            >
-                              {label}: {count}
-                            </Tag>
-                          );
-                        }
-                      )}
-                      <Tag style={{ padding: "2px 8px" }}>
-                        Всего: {filteredOrders.length}
-                      </Tag>
-                    </Space>
-
-                    <Table
-                      className="zapiski-table z-compact"
-                      columns={columns}
-                      dataSource={filteredOrders}
-                      rowKey="id"
-                      size="small"
-                      bordered={false}
-                      loading={load}
-                      tableLayout="fixed"
-                      sticky
-                      pagination={{
-                        ...pagination,
-                        showTotal: (total) =>
-                          globalQuery
-                            ? `Найдено: ${total} (из ${orders.length})`
-                            : `Всего: ${total}`,
-                        locale: { items_per_page: "на странице" },
-                        size: "small",
-                      }}
-                      onChange={(pag) => {
-                        setPagination((p) => ({
-                          ...p,
-                          current: pag.current || 1,
-                          pageSize: pag.pageSize || p.pageSize,
-                        }));
-                      }}
-                      scroll={{ x: "max-content" }}
-                      rowClassName={(record) =>
-                        "zapiski-row " +
-                        (normalizeStatus(record.status) !== SELECTABLE_STATUS
-                          ? "z-row--disabled"
-                          : "")
-                      }
-                      rowSelection={{
-                        type: "radio",
-                        selectedRowKeys,
-                        onChange: (keys, rows) => {
-                          setSelectedRowKeys(keys);
-                          setSelectedZapiska(rows?.[0] || null);
-                        },
-                        getCheckboxProps: (record) => ({
-                          disabled:
-                            normalizeStatus(record.status) !==
-                            SELECTABLE_STATUS,
-                        }),
-                      }}
-                      onRow={(record) => ({
-                        onClick: () => {
-                          if (
-                            normalizeStatus(record.status) === SELECTABLE_STATUS
-                          ) {
-                            setSelectedRowKeys([record.id]);
-                            setSelectedZapiska(record);
-                          }
-                        },
-                      })}
-                    />
-                  </Space>
-                </Card>
-
-                {/* Модальное окно подтверждения */}
-                <Modal
-                  open={showCreateModal}
-                  onCancel={() => setShowCreateModal(false)}
-                  title="Создать Приложение № 3"
-                  footer={
-                    <Space>
-                      <Button onClick={() => setShowCreateModal(false)}>
-                        Нет
-                      </Button>
-                      <Button type="primary" onClick={handleCreateApp3}>
-                        Да
-                      </Button>
-                    </Space>
+              <Input
+                allowClear
+                size="middle"
+                prefix={<SearchOutlined />}
+                placeholder="Поиск по служебным запискам и направлениям…"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                style={{ flex: 1 }}
+              />
+            </div>
+            <Table
+              className="zapiski-table z-compact"
+              columns={columns}
+              dataSource={filteredOrders}
+              rowKey="id"
+              size="small"
+              bordered={false}
+              loading={load}
+              tableLayout="fixed"
+              sticky
+              pagination={{
+                ...pagination,
+                showTotal: (total) =>
+                  globalQuery
+                    ? `Найдено: ${total} (из ${orders.length})`
+                    : `Всего: ${total}`,
+                locale: { items_per_page: "на странице" },
+                size: "small",
+              }}
+              onChange={(pag) => {
+                setPagination((p) => ({
+                  ...p,
+                  current: pag.current || 1,
+                  pageSize: pag.pageSize || p.pageSize,
+                }));
+              }}
+              scroll={{ x: "max-content" }}
+              rowClassName={(record) =>
+                "zapiski-row " +
+                (normalizeStatus(record.status) !== SELECTABLE_STATUS
+                  ? "z-row--disabled"
+                  : "")
+              }
+              rowSelection={{
+                type: "radio",
+                selectedRowKeys,
+                onChange: (keys, rows) => {
+                  setSelectedRowKeys(keys);
+                  setSelectedZapiska(rows?.[0] || null);
+                },
+                getCheckboxProps: (record) => ({
+                  disabled:
+                    normalizeStatus(record.status) !== SELECTABLE_STATUS,
+                }),
+              }}
+              onRow={(record) => ({
+                onClick: () => {
+                  if (normalizeStatus(record.status) === SELECTABLE_STATUS) {
+                    setSelectedRowKeys([record.id]);
+                    setSelectedZapiska(record);
                   }
-                  destroyOnClose
-                >
-                  <p>Создать Приложение № 3?</p>
-                </Modal>
-              </div>
-      {/* <Tabs
-        defaultActiveKey="1"
-        type="card"
-        items={[
-          {
-            key: "1",
-            label: "Из Служебных записок",
-            children: (
+                },
+              })}
+              footer={() => {
+                const counters = new Map();
+                (filteredOrders || []).forEach((z) => {
+                  const s = normalizeStatus(z.status);
+                  counters.set(s, (counters.get(s) || 0) + 1);
+                });
+                return (
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: 12,
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "flex-end",
+                      padding: "4px 8px",
+                    }}
+                  >
+                    {ALLOWED_STATUSES.map((code) => {
+                      const count = counters.get(code) || 0;
+                      return (
+                        <span
+                          key={code}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <StatusTag code={code} type="zapiska" />
+                          <Tag style={{ padding: "0 8px" }}>{count}</Tag>
+                        </span>
+                      );
+                    })}
+                    <Tag style={{ padding: "0 8px" }}>
+                      Всего: {filteredOrders.length}
+                    </Tag>
+                  </div>
+                );
+              }}
+            />
+          </Space>
+        </Card>
 
-            ),
-          },
-          {
-            key: "2",
-            label: "Из МТР",
-            children: (
-              <>
-                <Space
-                  direction="horizontal"
-                  size="small"
-                  style={{ display: "flex" }}
-                >
-                  <Button icon={<DownloadOutlined />} size="small">
-                    Загрузить...
-                  </Button>
-                </Space>
-
-                {load ? (
-                  <Spin spinning={load} fullscreen />
-                ) : tableData && tableData.length > 0 ? (
-                  <p>Таблица МТР</p>
-                ) : (
-                  <p>
-                    Данные отсутствуют. Нажмите кнопку «Загрузить» — будут
-                    подгружены записи, ранее импортированные из формы VL-06 (уже
-                    использованные МТР исключаются).
-                  </p>
-                )}
-              </>
-            ),
-          },
-        ]}
-      /> */}
+        {/* Модальное окно подтверждения */}
+        <Modal
+          open={showCreateModal}
+          onCancel={() => setShowCreateModal(false)}
+          title="Создать Приложение № 3"
+          footer={
+            <Space>
+              <Button type="primary" onClick={handleCreateApp3}>
+                Да
+              </Button>
+              <Button onClick={() => setShowCreateModal(false)}>Нет</Button>
+            </Space>
+          }
+          destroyOnClose
+        >
+          <p>Создать Приложение № 3?</p>
+        </Modal>
+      </div>
     </ConfigProvider>
   );
 };

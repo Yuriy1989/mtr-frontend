@@ -17,6 +17,7 @@ import {
   Tag,
   Tooltip,
   Modal,
+  DatePicker,
 } from "antd";
 
 import {
@@ -27,6 +28,7 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import "dayjs/locale/ru";
+import * as XLSX from "xlsx"; // для реестрового экспорта
 import { api } from "../utils/ApiImportVL06";
 import TableZapiska from "../components/tableZapiska/tableZapiska";
 import { api as ApiZapiski } from "../utils/ApiZapiski";
@@ -40,8 +42,10 @@ import {
   normalizeStatus,
   STATUS_FOR_ZAPISKA,
 } from "../constants/status";
+import StatusTag from "../components/status/StatusTag";
 
 dayjs.locale("ru");
+const { RangePicker } = DatePicker;
 
 const Zapiska = () => {
   const { message } = App.useApp(); // контекстные API
@@ -60,6 +64,12 @@ const Zapiska = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteRecord, setDeleteRecord] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // ==== новый фильтр периода по умолчанию: ПОСЛЕДНЯЯ НЕДЕЛЯ ====
+  const [range, setRange] = useState([
+    dayjs().subtract(7, "day").startOf("day"),
+    dayjs().endOf("day"),
+  ]);
 
   const formatDateTime = (iso) => {
     if (!iso) return "—";
@@ -84,16 +94,6 @@ const Zapiska = () => {
     const names = ids.map((id) => regionsMap.get(id)).filter(Boolean);
     return [...new Set(names)];
   };
-
-  //Считаем количество записок по каждому статусу и показываем тегами.
-  const statusSummary = useMemo(() => {
-    const acc = {};
-    for (const z of orders || []) {
-      const s = normalizeStatus(z.status);
-      acc[s] = (acc[s] || 0) + 1;
-    }
-    return acc; // {20: 5, 30: 2, ...}
-  }, [orders]);
 
   const statusOptions = useMemo(
     () =>
@@ -198,7 +198,7 @@ const Zapiska = () => {
     return d.toLocaleString("ru-RU", {
       day: "2-digit",
       month: "2-digit",
-      year: "numeric", // ✅ полный год
+      year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -218,13 +218,12 @@ const Zapiska = () => {
       const u = r.user || {};
       const name = normalize(fullName(u));
       const email = normalize(u.email);
-      // return [id, name, email, created, updated, mtr].join(" ").includes(q);
       const direction = normalize(regionNamesFor(r).join(", "));
       return [id, name, email, created, updated, mtr, direction]
         .join(" ")
         .includes(q);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, globalQuery, regionsMap]);
 
   const columns = [
@@ -244,7 +243,7 @@ const Zapiska = () => {
       render: (_, r) => (
         <NavLink
           to={`/editZapiskaFromImport/${r.id}`}
-          onClick={(e) => e.stopPropagation()} // чтобы клик не триггерил события строки
+          onClick={(e) => e.stopPropagation()}
           title={`Открыть служебную записку № ${r.id}`}
           className="z-link"
           style={{ textDecoration: "underline" }}
@@ -385,19 +384,17 @@ const Zapiska = () => {
       created: row.vl06.created,
       express: row.express || "",
       note: row.note || "",
+      repairObjectName:
+        row.repairObjectName ?? row.objectName ?? row.repairObject ?? "",
     }));
 
-  // экспорт в эксель
+  // экспорт МТР по конкретной записке
   const handleExportZapiska = async (zapiskaId) => {
     try {
       setExportingId(zapiskaId.id);
-      // 1) Текущий состав MTR по записке
       const mtrList = await apiMtrList.getMtrListForId(zapiskaId.id);
-      // 2) Сформировать строки, как на странице редактирования
       const rows = mapMtrToRows(mtrList);
-      // 3) Вызвать ваш экспорт
       await handleExportToExcel(rows);
-
       message.success(`Экспортировано: записка № ${zapiskaId.id}`);
     } catch (e) {
       console.error(e);
@@ -407,7 +404,7 @@ const Zapiska = () => {
     }
   };
 
-  // импорт из VL06
+  // импорт из VL06 (без изменений)
   const handleLoadData = async () => {
     setLoad(true);
     try {
@@ -416,7 +413,6 @@ const Zapiska = () => {
       });
       const raw = Array.isArray(data?.data) ? data.data : [];
 
-      // фронтовый фильтр по выбранным статусам (бэкенд ещё не фильтрует)
       const filtered = statusFilter.length
         ? raw.filter((it) => statusFilter.includes(normalizeStatus(it.status)))
         : raw;
@@ -444,23 +440,60 @@ const Zapiska = () => {
     }
   };
 
-  // удаление (через контекстный modal/message)
+  // удаление
   const handleDelete = (record) => {
     setDeleteRecord(record);
     setDeleteOpen(true);
   };
 
-  // загрузка реестра
-  const apiGetZapiski = async () => {
+  // === Загрузка реестра с сервера с учётом диапазона дат ===
+  const apiGetZapiski = async (fromIso, toIso) => {
     setLoad(true);
     try {
-      const { data } = await ApiZapiski.getAllZapiski();
+      const { data } = await ApiZapiski.getAllZapiski(
+        fromIso && toIso ? { from: fromIso, to: toIso } : undefined
+      );
       setOrders(data);
     } catch (error) {
       console.log("error", error);
     } finally {
       setLoad(false);
     }
+  };
+
+  // Показать за выбранный период
+  const loadByRange = () => {
+    if (!range || !range[0] || !range[1]) {
+      message.warning("Укажите период");
+      return;
+    }
+    const fromIso = range[0].startOf("day").toISOString();
+    const toIso = range[1].endOf("day").toISOString();
+    apiGetZapiski(fromIso, toIso);
+  };
+
+  // Выгрузить реестр за период (Excel)
+  const exportRegistryForPeriod = () => {
+    if (!orders?.length) {
+      message.info("Нет данных для выгрузки за выбранный период");
+      return;
+    }
+    const rows = orders.map((r) => ({
+      "№": r.id,
+      "Создана": formatDateTime(r.createdAt),
+      "Статус": STATUS_FOR_ZAPISKA[normalizeStatus(r.status)] ?? r.status,
+      "Автор": r.user ? fullName(r.user) : "—",
+      "МТР (шт.)": r.mtrCount ?? 0,
+      "Направление": regionNamesFor(r).join(", "),
+      "Обновлена": formatDateTime(r.updatedAt),
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Записки");
+    const name = `Записки_${dayjs(range[0]).format("YYYY-MM-DD")}__${dayjs(
+      range[1]
+    ).format("YYYY-MM-DD")}.xlsx`;
+    XLSX.writeFile(wb, name);
   };
 
   // грузим справочник регионов
@@ -476,12 +509,13 @@ const Zapiska = () => {
     })();
   }, []);
 
+  // ПЕРВОЕ ОТКРЫТИЕ: сразу показываем ЗА ПОСЛЕДНЮЮ НЕДЕЛЮ
   useEffect(() => {
-    apiGetZapiski();
+    loadByRange();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    // локальный ConfigProvider оставлен только для темы
     <ConfigProvider
       theme={{
         token: { borderRadius: 8, fontSize: 12 },
@@ -498,6 +532,38 @@ const Zapiska = () => {
       }}
     >
       <Divider orientation="left">Служебные записки</Divider>
+
+      {/* Панель периода и выгрузки */}
+      <Card style={{ marginBottom: 12 }}>
+        <Space size="small" wrap align="center">
+          <span style={{ color: "#667085" }}>Период:</span>
+          <RangePicker
+            allowClear={false}
+            value={range}
+            onChange={(val) => setRange(val)}
+            format="DD.MM.YYYY"
+          />
+          <Button
+            icon={<SearchOutlined />}
+            type="primary"
+            onClick={loadByRange}
+            loading={load}
+          >
+            Показать
+          </Button>
+          <Button
+            icon={<FileExcelOutlined />}
+            onClick={exportRegistryForPeriod}
+            disabled={!orders?.length}
+          >
+            Выгрузить за период
+          </Button>
+          <span style={{ color: "#98A2B3", fontSize: 12 }}>
+            По умолчанию отображается последняя неделя.
+          </span>
+        </Space>
+      </Card>
+
       <Tabs
         defaultActiveKey="1"
         type="card"
@@ -521,26 +587,6 @@ const Zapiska = () => {
                       value={globalQuery}
                       onChange={(e) => setGlobalQuery(e.target.value)}
                     />
-                    <Space size="small" wrap style={{ width: "100%" }}>
-                      {Object.entries(STATUS_FOR_ZAPISKA).map(
-                        ([code, label]) => {
-                          const c = Number(code);
-                          const count = statusSummary[c] || 0;
-                          return (
-                            <Tag
-                              key={code}
-                              color={statusColor(c)}
-                              style={{ padding: "2px 8px" }}
-                            >
-                              {label}: {count}
-                            </Tag>
-                          );
-                        }
-                      )}
-                      <Tag style={{ padding: "2px 8px" }}>
-                        Всего: {orders.length}
-                      </Tag>
-                    </Space>
                     <Table
                       className="zapiski-table z-compact"
                       columns={columns}
@@ -569,6 +615,48 @@ const Zapiska = () => {
                       }}
                       scroll={{ x: "max-content" }}
                       rowClassName={() => "zapiski-row"}
+                      footer={() => {
+                        const counters = new Map();
+                        (filteredOrders || []).forEach((z) => {
+                          const s = normalizeStatus(z.status);
+                          counters.set(s, (counters.get(s) || 0) + 1);
+                        });
+                        return (
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: 12,
+                              flexWrap: "wrap",
+                              alignItems: "center",
+                              justifyContent: "flex-end",
+                              padding: "4px 8px",
+                            }}
+                          >
+                            {Object.keys(STATUS_FOR_ZAPISKA).map((code) => {
+                              const c = Number(code);
+                              const count = counters.get(c) || 0;
+                              return (
+                                <span
+                                  key={code}
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 6,
+                                  }}
+                                >
+                                  <StatusTag code={c} type="zapiska" />
+                                  <Tag style={{ padding: "0 8px" }}>
+                                    {count}
+                                  </Tag>
+                                </span>
+                              );
+                            })}
+                            <Tag style={{ padding: "0 8px" }}>
+                              Всего: {filteredOrders.length}
+                            </Tag>
+                          </div>
+                        );
+                      }}
                     />
                   </Space>
                 </Card>

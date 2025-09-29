@@ -6,6 +6,10 @@ export const STATUS_FOR_MTR = {
   40: "В сборке",
   50: "Отправлено",
   100: "Завершено",
+  110: "Завершено частично",
+  115: "Завершено частично, но есть проблемы",
+  120: "Завершено, но есть проблемы",
+  130: "Не принят",
 };
 
 export const STATUS_SHORT_FOR_MTR = {
@@ -15,32 +19,43 @@ export const STATUS_SHORT_FOR_MTR = {
   30: "Согл.",
   40: "Сбор.",
   50: "Отпр.",
+  60: "Отправлено частично",
   100: "Готово",
+  110: "Завершено частично",
+  115: "Завершено частично, но есть проблемы",
+  120: "Завершено, но есть проблемы",
+  130: "Не принят",
 };
 
-export const statusColor = (s) => {
-    const v = Number(s);
-    return (
-      {
-        0: "red", // Удален
-        10: "blue", // Новая
-        20: "gold", // Создание СЗ
-        30: "green", // Согласован
-        40: "purple", // В сборке
-        50: "geekblue", // Отправлено
-        60: "orange", 
-        100: "cyan", // Завершено
-      }[v] || "default"
-    );
-  };
+export const statusColor = (code) => {
+  const c = normalizeStatus(code);
+  if (c === 0) return "red";
+  if (c === 10) return "default";
+  if (c === 20) return "magenta";
+  if (c === 30) return "blue";
+  if (c === 40) return "purple";
+  if (c === 50) return "geekblue";
+  if (c === 60) return "cyan";
+  if (c === 100) return "green";
+  if (c === 110) return "gold";
+  if (c === 115) return "orange";
+  if (c === 120) return "volcano";
+  if (c === 130) return "volcano";
+  return "default";
+};
 
 export const STATUS_FOR_ZAPISKA = {
+  10: "Черновик",
   20: "Создание СЗ",
-  30: "Согласована",
-  40: "В работе",
+  30: "В работе",
+  40: "Формирование груза",
   50: "Отправлено",
   60: "Отправлено частично",
   100: "Завершено",
+  110: "Завершено частично",
+  115: "Завершено частично, но есть проблемы",
+  120: "Завершено, но есть проблемы",
+  130: "Не принят",
 };
 
 export const STATUS_FOR_APP3 = {
@@ -48,6 +63,10 @@ export const STATUS_FOR_APP3 = {
   50: "Отправлено",
   60: "Отправлено частично",
   100: "Завершено",
+  110: "Завершено частично",
+  115: "Завершено частично, но есть проблемы",
+  120: "Завершено, но есть проблемы",
+  130: "Не принят",
 };
 
 export const normalizeStatus = (val) => {

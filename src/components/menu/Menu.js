@@ -1,61 +1,91 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Menu } from "antd";
 import { v4 as uuidv4 } from "uuid";
 import { OBJECT_MENU } from "../../constants/menu";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { pickIconByText } from "../../constants/menuIcons";
 
-// нормализация ролей к числам
-const normalizeRoles = (roles) =>
-  (roles || [])
-    .map((r) => Number(r))
-    .filter((n) => !Number.isNaN(n));
+const normalizeRoles = (roles) => (roles || []).map(Number).filter((n) => !Number.isNaN(n));
 
 const MainMenu = () => {
-  // получаем роли пользователя из стора
+  const location = useLocation();
+  const pathname = location.pathname;
   const userData = useSelector((state) => state.users.userData);
   const userRoles = normalizeRoles(userData?.roles);
 
   const canSee = (item) => {
     const required = normalizeRoles(item?.rolesRequired || []);
-    if (required.length === 0) return true;            // нет ограничения — видно всем
-    return required.some((r) => userRoles.includes(r)); // OR-логика: достаточно одной роли
+    if (required.length === 0) return true;
+    return required.some((r) => userRoles.includes(r));
   };
 
-  const catalog = OBJECT_MENU
-    .map((item, index) => {
-      const key = String(index + 1);
-      const childrenSrc = Array.isArray(item.menuLevel_2) ? item.menuLevel_2 : [];
-      const visibleChildren = childrenSrc.filter(canSee);
-      const hasChildren = visibleChildren.length > 0;
+  const { items, selectedKeys, openKeys } = useMemo(() => {
+    const urlToKey = new Map();
+    const parentForChild = new Map();
 
-      // если родитель недоступен или нет url и не осталось детей — скрываем
-      if (!canSee(item) || (!hasChildren && !item.url)) return null;
+    const built = (OBJECT_MENU || [])
+      .map((item, index) => {
+        const key = `sub${index + 1}`;
+        const childrenSrc = Array.isArray(item.menuLevel_2) ? item.menuLevel_2 : [];
+        const visibleChildren = childrenSrc.filter(canSee);
+        const hasChildren = visibleChildren.length > 0;
 
-      return {
-        key: `sub${key}`,
-        icon: React.createElement(item.icon),
-        label: hasChildren ? (
-          item.nameMenu
-        ) : (
-          <NavLink to={item.url}>{item.nameMenu}</NavLink>
-        ),
-        children: hasChildren
-          ? visibleChildren.map((child) => ({
-              key: uuidv4(),
-              label: <NavLink to={child.url}>{child.name}</NavLink>,
-            }))
-          : null,
-      };
-    })
-    .filter(Boolean);
+        if (!canSee(item) || (!hasChildren && !item.url)) return null;
+
+        // auto icon
+        const ParentIcon =
+          item.icon || pickIconByText(item.nameMenu || "", item.url || "");
+
+        if (item.url) urlToKey.set(item.url, key);
+
+        const children = hasChildren
+          ? visibleChildren.map((child) => {
+              const ckey = uuidv4();
+              if (child.url) {
+                urlToKey.set(child.url, ckey);
+                parentForChild.set(ckey, key);
+              }
+              return {
+                key: ckey,
+                label: <NavLink to={child.url}>{child.name}</NavLink>,
+                icon: React.createElement(
+                  child.icon || pickIconByText(child.name || "", child.url || "")
+                ),
+              };
+            })
+          : null;
+
+        return {
+          key,
+          icon: React.createElement(ParentIcon),
+          label: hasChildren ? (
+            item.nameMenu
+          ) : (
+            <NavLink to={item.url}>{item.nameMenu}</NavLink>
+          ),
+          children,
+        };
+      })
+      .filter(Boolean);
+
+    const matched = [...urlToKey.keys()]
+      .filter((u) => pathname.startsWith(u))
+      .sort((a, b) => b.length - a.length)[0];
+
+    const sel = matched ? [urlToKey.get(matched)] : [];
+    const open = sel.length && parentForChild.get(sel[0]) ? [parentForChild.get(sel[0])] : [];
+
+    return { items: built, selectedKeys: sel, openKeys: open };
+  }, [pathname, userRoles]);
 
   return (
     <Menu
       mode="inline"
-      defaultSelectedKeys={["sub1"]}
-      style={{ height: "100%", width: 220 }}
-      items={catalog}
+      items={items}
+      selectedKeys={selectedKeys}
+      defaultOpenKeys={openKeys}
+      style={{ height: "100%", borderRight: 0 }}
     />
   );
 };

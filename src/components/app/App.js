@@ -17,12 +17,10 @@ import Deliveries from "../../pages/deliveries";
 import Activities from "../../pages/activities";
 import Login from "../../pages/login";
 import Application from "../../pages/application";
-import ShowOrders from "../../pages/showOrders";
 import LayoutMain from "../../components/layout/layout";
 import NotFound from "../../pages/not-found";
 import ShowApplications from "../../pages/showApplication";
 import Zapiska from "../../pages/zapiska";
-import CreateZapiska from "../../pages/createZapiska";
 import CreateZapiskaFromImport from "../../pages/createZapiskaFromImport";
 import ImportVL06 from "../../pages/importVL06";
 import EditZapiskaFromImport from "../../pages/editZapiskaFromImport";
@@ -33,6 +31,10 @@ import Forbidden from "../../pages/Forbidden";
 import TransportRequests from "../../pages/TransportRequests";
 import TransportRegistry from "../../pages/TransportRegistry";
 import Journal from "../../pages/Journal";
+import LastmileAcceptance from "../../pages/LastmileAcceptance";
+import LastmileAcceptanceDetail from "../../pages/LastmileAcceptanceDetail";
+import LastmileRegistry from "../../pages/LastmileRegistry";
+import LastmileRegistryDetail from "../../pages/LastmileRegistryDetail";
 
 import "../../theme/Application.css";
 // auth
@@ -58,7 +60,38 @@ function App() {
   }, [accessToken, dispatch]);
 
   return (
-    <ConfigProvider locale={ruRU} theme={{ token: { borderRadius: 8 } }}>
+    <ConfigProvider
+      locale={ruRU}
+      theme={{
+        token: {
+          colorPrimary: "#1677ff",
+          borderRadius: 10,
+          colorBgContainer: "#ffffff",
+          colorText: "#1f1f1f",
+        },
+        components: {
+          Layout: {
+            headerBg: "#ffffff",
+            siderBg: "#f7f9fc",
+            bodyBg: "#f5f5f5",
+            footerBg: "#ffffff",
+          },
+          Menu: {
+            itemBorderRadius: 8,
+            itemHoverBg: "rgba(22,119,255,0.08)",
+            itemSelectedBg: "rgba(22,119,255,0.16)",
+          },
+          Breadcrumb: {
+            linkColor: "#1677ff",
+            linkHoverColor: "#0958d9",
+          },
+          Tag: {
+            defaultBg: "#f5f5f5",
+            defaultColor: "#595959",
+          },
+        },
+      }}
+    >
       <AntApp>
         <Routes>
           <Route path="/login" element={<Login />} />
@@ -82,7 +115,38 @@ function App() {
                 </ProtectedRoute>
               }
             />
-
+            <Route
+              path="lastmile/acceptance"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <LastmileAcceptance />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/lastmile/registry/:appId"
+              element={
+                <ProtectedRoute>
+                  <LastmileRegistryDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="lastmile/acceptance/:appId"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <LastmileAcceptanceDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="lastmile/registry"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <LastmileRegistry />
+                </ProtectedRoute>
+              }
+            />
             <Route path="departments" element={<Departments />} />
             <Route path="filials" element={<Filials />} />
             <Route path="storages" element={<Storages />} />
@@ -91,7 +155,6 @@ function App() {
             <Route path="dimensions" element={<Dimensions />} />
             <Route path="activities" element={<Activities />} />
             <Route path="zapiska" element={<Zapiska />} />
-            <Route path="showOrders" element={<ShowOrders />} />
             <Route path="showApplications" element={<ShowApplications />} />
             <Route path="application" element={<Application />} />
             <Route path="importVL06" element={<ImportVL06 />} />
@@ -131,14 +194,6 @@ function App() {
             element={
               <ProtectedRoute>
                 <Application3Create />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/createZapiska"
-            element={
-              <ProtectedRoute>
-                <CreateZapiska />
               </ProtectedRoute>
             }
           />

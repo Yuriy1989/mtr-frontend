@@ -1,4 +1,4 @@
-// src/utils/ApiDirectories.js (или как у тебя называется этот модуль)
+// src/utils/ApiDirectories.js
 import { SERVERNAME } from "../constants/server";
 import { api as auth } from "./ApiAuth";
 
@@ -125,6 +125,7 @@ class Api {
 
   // ---------- Dimensions ----------
   createDimension(data) {
+    // ожидаем { nameDimension, code, category, isBase, toBaseFactor, aliases?: string[] }
     return auth._request(`/dimensions`, {
       method: "POST",
       body: JSON.stringify(data),
@@ -132,21 +133,37 @@ class Api {
   }
 
   getDimensionsAll() {
+    // вернёт объекты с полем aliases: string[]
     return auth._request(`/dimensions`, { method: "GET" });
   }
 
-  patchDimension(data) {
-    const payload = { id: data.id, nameDimension: data.nameDimension };
-    return auth._request(`/dimensions`, {
+  // PATCH /dimensions/:id
+  patchDimension({ id, ...rest }) {
+    const idNum = Number(id);
+    return auth._request(`/dimensions/${idNum}`, {
       method: "PATCH",
-      body: JSON.stringify(payload),
+      body: JSON.stringify(rest), // без id
     });
   }
 
-  deleteDimension(rows) {
-    return auth._request(`/dimensions`, {
-      method: "DELETE",
-      body: JSON.stringify({ id: rows[0].id }),
+  // DELETE /dimensions/:id
+  deleteDimension(id) {
+    const idNum = Number(id);
+    if (!Number.isFinite(idNum)) {
+      return Promise.reject(new Error("deleteDimension: invalid id"));
+    }
+    return auth._request(`/dimensions/${idNum}`, { method: "DELETE" });
+  }
+
+  // ---------- Dimension Categories ----------
+  getDimensionCategories() {
+    return auth._request(`/dimensions/categories`, { method: "GET" });
+  }
+
+  upsertDimensionCategory(itemOrList) {
+    return auth._request(`/dimensions/categories`, {
+      method: "PATCH",
+      body: JSON.stringify(itemOrList),
     });
   }
 

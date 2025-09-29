@@ -11,11 +11,11 @@ import {
   ConfigProvider,
   Tooltip,
   Tag,
-  App
+  App,
 } from "antd";
 import ru_RU from "antd/locale/ru_RU";
 import Highlighter from "react-highlight-words";
-import { api } from "../../utils/ApiDirectories";
+import { api as apiDirectories } from "../../utils/ApiDirectories";
 import "./TableZapiska.css";
 import {
   STATUS_FOR_MTR,
@@ -25,30 +25,35 @@ import {
 } from "../../constants/status";
 
 const TableZapiska = ({ initialData }) => {
-   const { message } = App.useApp(); // контекстный message
+  const { message, modal } = App.useApp();
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [tableData, setTableData] = useState(initialData); // Управляем состоянием данных таблицы
+  const [tableData, setTableData] = useState(initialData);
   const [isEditing, setIsEditing] = useState(false);
-  const [editingRow, setEditingRow] = useState(null); // Состояние текущей строки для редактирования
-  const [currentPage, setCurrentPage] = useState(1); // Текущая страница
-  const [pageSize, setPageSize] = useState(10); // Размер страницы
+  const [editingRow, setEditingRow] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [searchText, setSearchText] = useState("");
   const [searchedColumn, setSearchedColumn] = useState("");
   const searchInput = useRef(null);
   const [form] = Form.useForm();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    setTableData(
+      (initialData || []).map((r) => ({
+        ...r,
+        status: normalizeStatus(r.status),
+      }))
+    );
+  }, [initialData]);
+
   /**
-   * Проверяет, что все selectedData относятся к одному региону.
-   * selectedData: [{ storage: "S003", ... }, ...]
-   * regions: [{ id, nameRegion, codeRegion: ["S003","S005",...] }, ...]
+   * Проверка регионов — как было
    */
   function checkSelectedRegions(selectedData, regions) {
-    // code -> region
     const codeToRegion = new Map();
     regions.forEach((r) => {
       (r.codeRegion || []).forEach((code) => {
-        // если код вдруг встречается у нескольких регионов — считаем это неоднозначностью
         const existed = codeToRegion.get(code);
         if (existed && existed.id !== r.id) {
           codeToRegion.set(code, { ...r, __ambiguous: true });
@@ -125,12 +130,7 @@ const TableZapiska = ({ initialData }) => {
       const placeholder = placeholders[dataIndex] || "значению";
 
       return (
-        <div
-          style={{
-            padding: 8,
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
+        <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
           <Input
             ref={searchInput}
             placeholder={`Поиск по ${placeholder}`}
@@ -139,10 +139,7 @@ const TableZapiska = ({ initialData }) => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => handleSearch(selectedKeys, confirm, dataIndex)}
-            style={{
-              marginBottom: 8,
-              display: "block",
-            }}
+            style={{ marginBottom: 8, display: "block" }}
           />
           <Space>
             <Button
@@ -150,9 +147,7 @@ const TableZapiska = ({ initialData }) => {
               onClick={() => handleSearch(selectedKeys, confirm, dataIndex)}
               icon={<SearchOutlined />}
               size="small"
-              style={{
-                width: 90,
-              }}
+              style={{ width: 90 }}
             >
               Поиск
             </Button>
@@ -164,19 +159,11 @@ const TableZapiska = ({ initialData }) => {
                 confirm({ closeDropdown: true });
               }}
               size="small"
-              style={{
-                width: 90,
-              }}
+              style={{ width: 90 }}
             >
               Сброс
             </Button>
-            <Button
-              type="link"
-              size="small"
-              onClick={() => {
-                close();
-              }}
-            >
+            <Button type="link" size="small" onClick={() => close()}>
               Закрыть
             </Button>
           </Space>
@@ -184,31 +171,22 @@ const TableZapiska = ({ initialData }) => {
       );
     },
     filterIcon: (filtered) => (
-      <SearchOutlined
-        style={{
-          color: filtered ? "#1677ff" : undefined,
-        }}
-      />
+      <SearchOutlined style={{ color: filtered ? "#1677ff" : undefined }} />
     ),
     onFilter: (value, record) =>
       (record[dataIndex] || "")
         .toString()
         .toLowerCase()
-        .includes(value.toLowerCase()),
+        .includes(String(value).toLowerCase()),
     filterDropdownProps: {
       onOpenChange(open) {
-        if (open) {
-          setTimeout(() => searchInput.current?.select(), 100);
-        }
+        if (open) setTimeout(() => searchInput.current?.select(), 100);
       },
     },
     render: (text) =>
       searchedColumn === dataIndex ? (
         <Highlighter
-          highlightStyle={{
-            backgroundColor: "#ffc069",
-            padding: 0,
-          }}
+          highlightStyle={{ backgroundColor: "#ffc069", padding: 0 }}
           searchWords={[searchText]}
           autoEscape
           textToHighlight={text ? text.toString() : ""}
@@ -218,35 +196,34 @@ const TableZapiska = ({ initialData }) => {
       ),
   });
 
-  // Функция сохранения изменений
+  // Сохранение из модалки (локально)
   const onSave = () => {
     form.validateFields().then((values) => {
-      const updatedData = tableData.map((row) =>
+      const updated = tableData.map((row) =>
         row.key === editingRow.key ? { ...row, ...values } : row
       );
-      setTableData(updatedData); // Обновляем данные таблицы
+      setTableData(updated);
       setIsEditing(false);
       setEditingRow(null);
     });
   };
-
-  // Функция отмены редактирования
   const onCancel = () => {
     setIsEditing(false);
     setEditingRow(null);
   };
 
-  // Функция перехода на создание служебной записки из импортированных данных
+  // Создание служебки из выбранных
   const onCreateZapiskaFromImport = async () => {
-    const regions = await api.getRegionsAll();
+    // грузим регионы
+    const regions = await apiDirectories.getRegionsAll();
     const selectedData = tableData.filter((row) =>
       selectedRowKeys.includes(row.key)
     );
+
     const result = checkSelectedRegions(selectedData, regions);
 
-    // кейс: коды складов не найдены ни в одном регионе
     if (result.notFoundCodes.length) {
-      Modal.error({
+      modal.error({
         title: "Не найдены регионы для складов",
         content: `Для следующих складов не найден регион: ${result.notFoundCodes.join(
           ", "
@@ -254,10 +231,8 @@ const TableZapiska = ({ initialData }) => {
       });
       return;
     }
-
-    // кейс: один и тот же склад привязан к разным регионам (маловероятно, но проверим)
     if (result.ambiguousCodes.length) {
-      Modal.error({
+      modal.error({
         title: "Неоднозначная привязка региона",
         content: `Склады ${result.ambiguousCodes.join(
           ", "
@@ -266,36 +241,38 @@ const TableZapiska = ({ initialData }) => {
       return;
     }
 
-    // всё ок — один регион
+    const go = () =>
+      navigate("/createZapiskaFromImport", {
+        state: {
+          // Передаём вместе с данными новое поле repairObjectName
+          selectedData: selectedData.map((r) => ({
+            ...r,
+            repairObjectName: r.repairObjectName || "",
+          })),
+        },
+      });
+
     if (result.ok) {
       message.success(`Регион: ${result.regionName}`);
-      navigate("/createZapiskaFromImport", { state: { selectedData } });
+      go();
       return;
     }
 
-    // разные регионы — спрашиваем подтверждение
-    Modal.confirm({
+    modal.confirm({
       title: "Есть МТР для разных регионов",
       content: `Обнаружены склады из разных регионов: ${result.usedRegionNames.join(
         ", "
       )}. Продолжить?`,
       okText: "Да",
       cancelText: "Нет",
-      onOk: () => {
-        navigate("/createZapiskaFromImport", { state: { selectedData } });
-      },
+      onOk: go,
     });
   };
 
   const onSelectChange = (newSelectedRowKeys) => {
     setSelectedRowKeys(newSelectedRowKeys);
   };
-
-  // Функция отмены редактирования
-  const rowSelection = {
-    selectedRowKeys,
-    onChange: onSelectChange,
-  };
+  const rowSelection = { selectedRowKeys, onChange: onSelectChange };
 
   const columns = [
     {
@@ -303,7 +280,7 @@ const TableZapiska = ({ initialData }) => {
       dataIndex: "index",
       key: "index",
       width: 20,
-      render: (_, __, index) => (currentPage - 1) * pageSize + index + 1, // Сквозная нумерация строк
+      render: (_, __, index) => (currentPage - 1) * pageSize + index + 1,
       fixed: "left",
     },
     {
@@ -324,17 +301,16 @@ const TableZapiska = ({ initialData }) => {
         const code = Number(value ?? 10);
         const textFull = STATUS_FOR_MTR[code] || "—";
         const textShort = STATUS_SHORT_FOR_MTR[code] || textFull;
-
         return (
           <Tooltip title={textFull}>
             <Tag
               color={statusColor(code)}
               style={{
-                paddingInline: 6, // ужимаем горизонтальные отступы
+                paddingInline: 6,
                 height: 22,
                 lineHeight: "22px",
-                fontSize: 12, // компактнее шрифт
-                marginInline: 0, // чтобы не раздвигать колонку
+                fontSize: 12,
+                marginInline: 0,
                 whiteSpace: "nowrap",
               }}
             >
@@ -427,7 +403,8 @@ const TableZapiska = ({ initialData }) => {
       key: "supplyVolume",
       width: 150,
       defaultSortOrder: "descend",
-      sorter: (a, b) => a.supplyVolume - b.supplyVolume, // Числовая сортировка
+      sorter: (a, b) =>
+        (Number(a.supplyVolume) || 0) - (Number(b.supplyVolume) || 0),
       ...getColumnSearchProps("supplyVolume"),
     },
     {
@@ -440,21 +417,12 @@ const TableZapiska = ({ initialData }) => {
     },
   ];
 
-  useEffect(() => {
-    setTableData(
-      (initialData || []).map((r) => ({
-        ...r,
-        status: normalizeStatus(r.status),
-      }))
-    );
-  }, [initialData]);
-
   return (
     <>
       {tableData ? (
         <>
           <ConfigProvider locale={ru_RU}>
-            <Space style={{ marginTop: 16 }}>
+            <Space style={{ marginTop: 16 }} wrap>
               <Button
                 size="small"
                 type="primary"
@@ -466,15 +434,13 @@ const TableZapiska = ({ initialData }) => {
                 Создать из выбранных элементов
               </Button>
             </Space>
+
             <Table
               rowSelection={rowSelection}
-              className="custom-table" // Применяем стили через className
+              className="custom-table"
               columns={columns}
               dataSource={tableData}
-              scroll={{
-                x: "max-content",
-                y: 550 /* Уменьшение высоты прокрутки */,
-              }}
+              scroll={{ x: "max-content", y: 550 }}
               pagination={{
                 pageSize,
                 size: "small",
@@ -484,9 +450,7 @@ const TableZapiska = ({ initialData }) => {
                   setPageSize(pageSize);
                 },
               }}
-              showSorterTooltip={{
-                target: "sorter-icon",
-              }}
+              showSorterTooltip={{ target: "sorter-icon" }}
               rowClassName={(record) =>
                 Number(record.status) === 0 ? "row-deleted" : ""
               }

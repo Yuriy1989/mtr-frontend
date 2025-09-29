@@ -45,6 +45,7 @@ class Api {
         err = { message: `HTTP ${res.status}` };
       }
       const e = new Error(err.message || `HTTP ${res.status}`);
+      console.debug("HTTP", options.method || "GET", url, options.body);
       e.status = res.status;
       e.payload = err;
       throw e;
@@ -86,6 +87,7 @@ class Api {
       try {
         message = JSON.parse(text)?.message || "";
       } catch {}
+      // eslint-disable-next-line no-throw-literal
       throw {
         status: res.status,
         message: message || `Refresh failed (${res.status})`,

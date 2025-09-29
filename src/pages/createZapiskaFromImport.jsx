@@ -12,11 +12,15 @@ import {
   Spin,
   App,
   Tag,
+  Divider,
+  Card,
 } from "antd";
 import {
   DeleteOutlined,
   FileExcelOutlined,
   SearchOutlined,
+  CheckSquareOutlined,
+  SelectOutlined,
 } from "@ant-design/icons";
 import Highlighter from "react-highlight-words";
 import { handleExportToExcel } from "../utils/export/handleExportToExcelZapiski";
@@ -24,48 +28,92 @@ import { api as apiMtrList } from "../utils/ApiMtrList";
 import { api as apiZapiska } from "../utils/ApiZapiski";
 import { api as apiRegions } from "../utils/ApiDirectories";
 import { api as apiVl06 } from "../utils/ApiImportVL06";
+import { api as apiDirectories } from "../utils/ApiDirectories";
 import { STATUS_FOR_ZAPISKA, statusColor } from "../constants/status";
 
 const { Header, Content, Footer } = Layout;
 
 const CreateZapiskaFromImport = () => {
   const location = useLocation();
-  const updatedData = location.state?.selectedData || []; // Получение данных из state
+  const updatedData = location.state?.selectedData || [];
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
-  const [tableData, setTableData] = useState(updatedData); // Управляем состоянием данных таблицы
-  const [currentPage, setCurrentPage] = useState(1); // Текущая страница
-  const [pageSize, setPageSize] = useState(10); // Размер страницы
-  const [isModalOpen, setIsModalOpen] = useState(false); //модульное окно
-  const [isModalOpenForSave, setIsModalOpenForSave] = useState(false); //модульное окно для сохранения
-  const [load, setLoad] = useState(false); //загрузка
+  const [tableData, setTableData] = useState(updatedData);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpenForSave, setIsModalOpenForSave] = useState(false);
+  const [load, setLoad] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [searchedColumn, setSearchedColumn] = useState("");
-  const [region, setRegions] = useState(null); // Участок
+  const [region, setRegions] = useState(null);
+  const [massRepairName, setMassRepairName] = useState("");
+  const [catList, setCatList] = useState([]); // категории из БД
+
   const searchInput = useRef(null);
-  const { message } = App.useApp(); // контекстный message
+  const { message } = App.useApp();
 
   const navigate = useNavigate();
   const user = useSelector((state) => state.users.userData);
   const year = new Date();
 
-  // статус служебки на этой странице (после сохранения она создаётся со статусом 20)
+  // ===== Справочник единиц из БД =====
+  const [dimensions, setDimensions] = useState([]);
+  const lower = (s) => (s == null ? "" : String(s).trim().toLowerCase());
+
+  const dimByCode = useMemo(() => {
+    const m = new Map();
+    for (const d of dimensions || []) if (d.code) m.set(lower(d.code), d);
+    return m;
+  }, [dimensions]);
+
+  const dimByAlias = useMemo(() => {
+    const m = new Map();
+    for (const d of dimensions || []) {
+      if (Array.isArray(d.aliases)) {
+        for (const t of d.aliases) if (t) m.set(lower(t), d);
+      }
+      if (d.nameDimension) m.set(lower(d.nameDimension), d);
+    }
+    return m;
+  }, [dimensions]);
+
+  const baseByCategory = useMemo(() => {
+    const m = new Map();
+    for (const d of dimensions || []) if (d?.category && d.isBase) m.set(d.category, d);
+    return m;
+  }, [dimensions]);
+
+  const catName = useMemo(() => {
+    const map = new Map();
+    for (const c of catList || []) map.set(c.key, c.nameRu || c.key);
+    return map;
+  }, [catList]);
+
+  const resolveDimension = (rawUnit) => {
+    const s = lower(rawUnit);
+    if (!s) return null;
+    if (dimByCode.has(s)) return dimByCode.get(s);
+    if (dimByAlias.has(s)) return dimByAlias.get(s);
+    return null;
+  };
+
+  const toBase = (dim, qty) => {
+    if (!dim || !dim.category) return null;
+    const n = Number(qty) || 0;
+    if (dim.isBase) return n;
+    const k = dim.toBaseFactor != null ? Number(dim.toBaseFactor) : null;
+    if (k == null) return null;
+    return n * k;
+  };
+
   const ZAPISKA_PLANNED_STATUS = 20;
   const zapStatusLabel =
     STATUS_FOR_ZAPISKA[ZAPISKA_PLANNED_STATUS] ||
     `Статус ${ZAPISKA_PLANNED_STATUS}`;
   const zapStatusColor = statusColor(ZAPISKA_PLANNED_STATUS);
 
-  // суммарный объём
-  const totalVolume = useMemo(
-    () =>
-      (tableData || []).reduce(
-        (sum, r) => sum + (Number(r.supplyVolume) || 0),
-        0
-      ),
-    [tableData]
-  );
+  const rowNumber = (_, __, index) => (currentPage - 1) * pageSize + index + 1;
 
-  // по текущему набору storage-кодов собираем id регионов
   const calcRegionIdsForCurrentTable = () => {
     if (!region) return [];
     const storages = Array.from(
@@ -81,26 +129,56 @@ const CreateZapiskaFromImport = () => {
 
   const deliveryRegions = useMemo(() => {
     if (!region) return { names: [], unknownCodes: [] };
-
-    // Все коды складов, которые сейчас присутствуют в таблице
     const storageCodes = Array.from(
       new Set((tableData || []).map((r) => r.storage).filter(Boolean))
     );
-
     const namesSet = new Set();
     const unknown = [];
-
     storageCodes.forEach((code) => {
       const found = region.find((rg) => (rg.codeRegion || []).includes(code));
-      if (found) {
-        namesSet.add(found.nameRegion);
-      } else {
-        unknown.push(code); // код склада не найден ни в одном регионе
-      }
+      if (found) namesSet.add(found.nameRegion);
+      else unknown.push(code);
     });
-
     return { names: Array.from(namesSet), unknownCodes: unknown };
   }, [tableData, region]);
+
+  // ===== статистика по ЕИ (из БД) =====
+  const stats = useMemo(() => {
+    const raw = new Map(); // «как указано в данных»
+    const byCategory = new Map(); // нормализация в базовую ед. категории
+
+    for (const r of tableData || []) {
+      const qty = Number(r.supplyVolume) || 0;
+      const unitRaw = r.basic;
+
+      const keyRaw = unitRaw || "—";
+      raw.set(keyRaw, (raw.get(keyRaw) || 0) + qty);
+
+      const dim = resolveDimension(unitRaw);
+      if (!dim?.category) continue;
+
+      const baseDim = baseByCategory.get(dim.category);
+      const valBase = toBase(dim, qty);
+      if (baseDim && valBase != null) {
+        const prev = byCategory.get(dim.category) || {
+          total: 0,
+          unit: baseDim.code || baseDim.nameDimension || "",
+        };
+        byCategory.set(dim.category, {
+          total: prev.total + valBase,
+          unit: prev.unit,
+        });
+      }
+    }
+
+    const toObj = (m) => {
+      const o = {};
+      for (const [k, v] of m.entries()) o[k] = v;
+      return o;
+    };
+    return { raw: toObj(raw), normalized: toObj(byCategory) };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tableData, dimByCode, dimByAlias, baseByCategory]);
 
   const getColumnSearchProps = (dataIndex) => ({
     filterDropdown: ({
@@ -121,17 +199,12 @@ const CreateZapiskaFromImport = () => {
         basic: "базовой ЕИ",
         supplyVolume: "объему поставки",
         created: "создателю",
+        repairObjectName: "объекту ремонта",
       };
-
       const placeholder = placeholders[dataIndex] || "значению";
 
       return (
-        <div
-          style={{
-            padding: 8,
-          }}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
+        <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
           <Input
             ref={searchInput}
             placeholder={`Поиск по ${placeholder}`}
@@ -140,10 +213,7 @@ const CreateZapiskaFromImport = () => {
               setSelectedKeys(e.target.value ? [e.target.value] : [])
             }
             onPressEnter={() => handleSearch(selectedKeys, confirm, dataIndex)}
-            style={{
-              marginBottom: 8,
-              display: "block",
-            }}
+            style={{ marginBottom: 8, display: "block" }}
           />
           <Space>
             <Button
@@ -151,9 +221,7 @@ const CreateZapiskaFromImport = () => {
               onClick={() => handleSearch(selectedKeys, confirm, dataIndex)}
               icon={<SearchOutlined />}
               size="small"
-              style={{
-                width: 90,
-              }}
+              style={{ width: 90 }}
             >
               Поиск
             </Button>
@@ -165,19 +233,11 @@ const CreateZapiskaFromImport = () => {
                 confirm({ closeDropdown: true });
               }}
               size="small"
-              style={{
-                width: 90,
-              }}
+              style={{ width: 90 }}
             >
               Сброс
             </Button>
-            <Button
-              type="link"
-              size="small"
-              onClick={() => {
-                close();
-              }}
-            >
+            <Button type="link" size="small" onClick={() => close()}>
               Закрыть
             </Button>
           </Space>
@@ -185,31 +245,22 @@ const CreateZapiskaFromImport = () => {
       );
     },
     filterIcon: (filtered) => (
-      <SearchOutlined
-        style={{
-          color: filtered ? "#1677ff" : undefined,
-        }}
-      />
+      <SearchOutlined style={{ color: filtered ? "#1677ff" : undefined }} />
     ),
     onFilter: (value, record) =>
       (record[dataIndex] || "")
         .toString()
         .toLowerCase()
-        .includes(value.toLowerCase()),
+        .includes(String(value).toLowerCase()),
     filterDropdownProps: {
       onOpenChange(open) {
-        if (open) {
-          setTimeout(() => searchInput.current?.select(), 100);
-        }
+        if (open) setTimeout(() => searchInput.current?.select(), 100);
       },
     },
     render: (text) =>
       searchedColumn === dataIndex ? (
         <Highlighter
-          highlightStyle={{
-            backgroundColor: "#ffc069",
-            padding: 0,
-          }}
+          highlightStyle={{ backgroundColor: "#ffc069", padding: 0 }}
           searchWords={[searchText]}
           autoEscape
           textToHighlight={text ? text.toString() : ""}
@@ -224,8 +275,8 @@ const CreateZapiskaFromImport = () => {
       title: "№",
       dataIndex: "index",
       key: "index",
-      width: 20,
-      render: (_, __, index) => (currentPage - 1) * pageSize + index + 1, // Сквозная нумерация строк
+      width: 60,
+      render: rowNumber,
       fixed: "left",
     },
     {
@@ -241,7 +292,7 @@ const CreateZapiskaFromImport = () => {
               size="small"
               shape="circle"
               danger={isSelected}
-              disabled={!isSelected} // ← только если строка отмечена чекбоксом
+              disabled={!isSelected}
               icon={<DeleteOutlined />}
               onClick={() => onDeleteRow(record.key)}
               title={isSelected ? "Удалить строку" : "Отметьте строку слева"}
@@ -258,7 +309,7 @@ const CreateZapiskaFromImport = () => {
       fixed: "left",
       render: (_, record) => (
         <Checkbox
-          checked={record.express === "Срочный"} // Отображает состояние чекбокса
+          checked={record.express === "Срочный"}
           onChange={(e) => handleExpressChange(record.key, e.target.checked)}
         />
       ),
@@ -276,14 +327,14 @@ const CreateZapiskaFromImport = () => {
       title: "Имя получателя материала",
       dataIndex: "address",
       key: "address",
-      width: 150,
+      width: 180,
       fixed: "left",
       sorter: (a, b) => (a.address || "").localeCompare(b.address || ""),
       ...getColumnSearchProps("address"),
     },
     {
       title: "Поставка",
-      width: 100,
+      width: 120,
       dataIndex: "supply",
       key: "supply",
       sorter: (a, b) => (a.supply || "").localeCompare(b.supply || ""),
@@ -291,7 +342,7 @@ const CreateZapiskaFromImport = () => {
     },
     {
       title: "Завод",
-      width: 100,
+      width: 120,
       dataIndex: "factory",
       key: "factory",
       sorter: (a, b) => (a.factory || "").localeCompare(b.factory || ""),
@@ -301,7 +352,7 @@ const CreateZapiskaFromImport = () => {
       title: "Склад",
       dataIndex: "storage",
       key: "storage",
-      width: 100,
+      width: 120,
       sorter: (a, b) => (a.storage || "").localeCompare(b.storage || ""),
       ...getColumnSearchProps("storage"),
     },
@@ -309,7 +360,7 @@ const CreateZapiskaFromImport = () => {
       title: "Д/Отпуска материала",
       dataIndex: "vacationOfTheMaterial",
       key: "vacationOfTheMaterial",
-      width: 150,
+      width: 180,
       sorter: (a, b) =>
         (a.vacationOfTheMaterial || "").localeCompare(
           b.vacationOfTheMaterial || ""
@@ -320,7 +371,7 @@ const CreateZapiskaFromImport = () => {
       title: "Материал",
       dataIndex: "material",
       key: "material",
-      width: 150,
+      width: 160,
       sorter: (a, b) => (a.material || "").localeCompare(b.material || ""),
       ...getColumnSearchProps("material"),
     },
@@ -328,7 +379,7 @@ const CreateZapiskaFromImport = () => {
       title: "Партия",
       dataIndex: "party",
       key: "party",
-      width: 150,
+      width: 140,
       sorter: (a, b) => (a.party || "").localeCompare(b.party || ""),
       ...getColumnSearchProps("party"),
     },
@@ -336,7 +387,7 @@ const CreateZapiskaFromImport = () => {
       title: "Базовая ЕИ",
       dataIndex: "basic",
       key: "basic",
-      width: 150,
+      width: 130,
       sorter: (a, b) => (a.basic || "").localeCompare(b.basic || ""),
       ...getColumnSearchProps("basic"),
     },
@@ -344,24 +395,48 @@ const CreateZapiskaFromImport = () => {
       title: "Объем поставки",
       dataIndex: "supplyVolume",
       key: "supplyVolume",
-      width: 150,
+      width: 140,
       defaultSortOrder: "descend",
-      sorter: (a, b) => a.supplyVolume - b.supplyVolume, // Числовая сортировка
+      sorter: (a, b) =>
+        (Number(a.supplyVolume) || 0) - (Number(b.supplyVolume) || 0),
       ...getColumnSearchProps("supplyVolume"),
     },
     {
       title: "Создал",
       dataIndex: "created",
       key: "created",
-      width: 110,
+      width: 130,
       sorter: (a, b) => (a.created || "").localeCompare(b.created || ""),
       ...getColumnSearchProps("created"),
+    },
+    {
+      title: "Наименование объекта ремонта",
+      dataIndex: "repairObjectName",
+      key: "repairObjectName",
+      width: 240,
+      ...getColumnSearchProps("repairObjectName"),
+      render: (v, record) => (
+        <Input
+          size="small"
+          placeholder="Введите…"
+          value={record.repairObjectName || ""}
+          onChange={(e) =>
+            setTableData((prev) =>
+              prev.map((row) =>
+                row.key === record.key
+                  ? { ...row, repairObjectName: e.target.value }
+                  : row
+              )
+            )
+          }
+        />
+      ),
     },
     {
       title: "Примечание",
       dataIndex: "note",
       key: "note",
-      width: 110,
+      width: 160,
       render: (_, record) => (
         <Input
           size="small"
@@ -379,7 +454,7 @@ const CreateZapiskaFromImport = () => {
     setSearchedColumn(dataIndex);
   };
 
-  //сохранение и выход на главную
+  // сохранить и выйти на главную
   const handleSaveAndExit = async () => {
     setLoad(true);
     try {
@@ -392,38 +467,35 @@ const CreateZapiskaFromImport = () => {
     }
   };
 
-  //Сохрание всех данных
+  // Сохранение служебки
   const handleCreateZapiska = async () => {
     setLoad(true);
     try {
-      // 0) вычисляем регионы
       const regionIds = calcRegionIdsForCurrentTable();
-      // 1) создаём записку (с регионами)
+
       const newZapiska = await apiZapiska.createZapiski(user?.id, regionIds);
       const zapiskaId = newZapiska?.data?.id;
-
       if (!zapiskaId) throw new Error("Не удалось получить id записки");
 
-      // 3) создаём MTR-строки (в том же порядке, что tableData!)
-      const formatTableForMtrList = tableData.map(({ express, note, id }) => ({
-        express,
-        note,
-        zapiska: zapiskaId,
-        vl06: id,
-      }));
+      const items = tableData.map(
+        ({ id, express, note, repairObjectName }) => ({
+          vl06Id: id,
+          express: express || null,
+          note: note || null,
+          repairObjectName: repairObjectName || null,
+        })
+      );
+      await apiMtrList.syncForZapiska(Number(zapiskaId), items);
 
-      await apiMtrList.createMtrList(formatTableForMtrList);
-
-      // 3) ОБНОВЛЯЕМ СТАТУСЫ ВСЕХ МТР (VL06) → 20
       const vl06Ids = tableData.map(({ id }) => id).filter(Boolean);
-      await Promise.all(
-        vl06Ids.map((vl06Id) => apiVl06.updateStatus(vl06Id, { status: 20 }))
-      ).catch((e) => console.warn("Не все статусы VL06 обновились:", e));
-      message.success("Служебная записка создана. Статусы обновлены.", 3);
+      await apiVl06
+        .updateStatuses(vl06Ids, 20)
+        .catch((e) => console.warn("Не все статусы VL06 обновились:", e));
 
+      message.success("Служебная записка создана и сохранена", 3);
       navigate(`/editZapiskaFromImport/${newZapiska?.data?.id}`);
     } catch (error) {
-      console.error("Ошибка при сохранение данных:", error);
+      console.error("Ошибка при сохранении:", error);
       message.error(
         error?.message || "Не удалось сохранить служебную записку",
         4
@@ -434,29 +506,18 @@ const CreateZapiskaFromImport = () => {
     }
   };
 
-  //открыть модальное окно при выходе
-  const showModal = () => {
-    setIsModalOpen(true);
-  };
-
-  //открыть модальное окно при сохранении
-  const showModalForSave = () => {
-    setIsModalOpenForSave(true);
-  };
-
-  //закрыть модальное окно
+  const showModal = () => setIsModalOpen(true);
+  const showModalForSave = () => setIsModalOpenForSave(true);
   const handleCancel = () => {
     setIsModalOpen(false);
     setIsModalOpenForSave(false);
   };
 
-  // Функция удаления одной строки
   const onDeleteRow = (key) => {
     const updatedData = tableData.filter((row) => row.key !== key);
     handlePaginationAfterUpdate(updatedData);
   };
 
-  //переход на главную
   function handleLocationMain() {
     setIsModalOpen(false);
     navigate("/");
@@ -465,28 +526,20 @@ const CreateZapiskaFromImport = () => {
   const handlePaginationAfterUpdate = (updatedData) => {
     setTableData(updatedData);
     const newTotalPages = Math.ceil(updatedData.length / pageSize);
-
-    // Обновляем текущую страницу, если текущая превышает новое число страниц
-    if (currentPage > newTotalPages) {
-      setCurrentPage(newTotalPages || 1); // Переход на последнюю страницу или первую, если данные отсутствуют
-    }
+    if (currentPage > newTotalPages) setCurrentPage(newTotalPages || 1);
   };
 
-  //Обработка checkbox Срочность
   const handleExpressChange = (key, checked) => {
     const updatedData = tableData.map((item) =>
       item.key === key ? { ...item, express: checked ? "Срочный" : "" } : item
     );
-
     setTableData(updatedData);
   };
 
-  //Обработка input Примечание
   const handleNoteChange = (key, value) => {
     const updatedData = tableData.map((item) =>
       item.key === key ? { ...item, note: value } : item
     );
-
     setTableData(updatedData);
   };
 
@@ -494,10 +547,32 @@ const CreateZapiskaFromImport = () => {
     setSelectedRowKeys(newSelectedRowKeys);
   };
 
-  // Функция отмены редактирования
   const rowSelection = {
     selectedRowKeys,
     onChange: onSelectChange,
+  };
+
+  const fillSelectedRepair = () => {
+    if (!massRepairName.trim()) {
+      message.warning("Введите наименование объекта ремонта");
+      return;
+    }
+    const setSel = new Set(selectedRowKeys);
+    setTableData((prev) =>
+      prev.map((r) =>
+        setSel.has(r.key) ? { ...r, repairObjectName: massRepairName } : r
+      )
+    );
+  };
+
+  const fillAllRepair = () => {
+    if (!massRepairName.trim()) {
+      message.warning("Введите наименование объекта ремонта");
+      return;
+    }
+    setTableData((prev) =>
+      prev.map((r) => ({ ...r, repairObjectName: massRepairName }))
+    );
   };
 
   const regions = async () => {
@@ -511,6 +586,23 @@ const CreateZapiskaFromImport = () => {
 
   useEffect(() => {
     regions();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [dims, cats] = await Promise.all([
+          apiDirectories.getDimensionsAll(),
+          apiDirectories.getDimensionCategories(),
+        ]);
+        setDimensions(Array.isArray(dims) ? dims : []);
+        setCatList(Array.isArray(cats) ? cats : []);
+      } catch (e) {
+        console.error("Не удалось получить справочники:", e);
+        setDimensions([]);
+        setCatList([]);
+      }
+    })();
   }, []);
 
   return (
@@ -534,16 +626,16 @@ const CreateZapiskaFromImport = () => {
               background: "#001529",
             }}
           >
-            <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
               <Button
                 onClick={() => handleExportToExcel(tableData)}
                 color="green"
                 icon={<FileExcelOutlined />}
                 style={{
-                  backgroundColor: "#217346", // зелёный фон
-                  borderColor: "#217346", // зелёная рамка
+                  backgroundColor: "#217346",
+                  borderColor: "#217346",
                 }}
-              ></Button>
+              />
               <Button
                 variant="solid"
                 onClick={showModalForSave}
@@ -551,7 +643,6 @@ const CreateZapiskaFromImport = () => {
               >
                 Сохранить
               </Button>
-              <span style={{ color: "#fff" }}></span>
             </div>
             <div>
               <span style={{ padding: "10px 10px", color: "#fff" }}>
@@ -563,16 +654,9 @@ const CreateZapiskaFromImport = () => {
             </div>
           </Header>
 
-          <Content style={{ flex: 1, padding: "10px" }}>
-            <Space
-              direction="vertical"
-              size="middle"
-              style={{
-                display: "flex",
-                margin: "5px",
-              }}
-            >
-              <span style={{ fontSize: "18px", fontWeight: "bold" }}>
+          <Content style={{ flex: 1, padding: 10 }}>
+            <Space direction="vertical" size="middle" style={{ display: "flex", margin: 5 }}>
+              <span style={{ fontSize: 18, fontWeight: "bold" }}>
                 Регионы доставки:&nbsp;
                 {region
                   ? deliveryRegions.names.length
@@ -581,16 +665,12 @@ const CreateZapiskaFromImport = () => {
                   : "Загрузка..."}
               </span>
             </Space>
-            <Space
-              direction="horizontal"
-              size="middle"
-              style={{ display: "flex", margin: 5, flexWrap: "wrap" }}
-            >
+
+            <Space direction="horizontal" size="middle" style={{ display: "flex", margin: 5, flexWrap: "wrap" }}>
               <Tag color={zapStatusColor}>
                 Статус служебной записки: {zapStatusLabel}
               </Tag>
               <Tag>Позиций: {tableData?.length ?? 0}</Tag>
-              <Tag>Суммарный объём: {totalVolume.toLocaleString("ru-RU")}</Tag>
               <Tag>
                 Регионы:{" "}
                 {deliveryRegions.names.length
@@ -599,15 +679,53 @@ const CreateZapiskaFromImport = () => {
               </Tag>
             </Space>
 
+            {/* Массовое заполнение "Объект ремонта" */}
+            <Card
+              size="small"
+              style={{ marginBottom: 8, background: "#fff", borderRadius: 8 }}
+              bodyStyle={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}
+            >
+              <span style={{ fontSize: 12, color: "#667085" }}>
+                Объект ремонта:
+              </span>
+              <Input
+                style={{ width: 360, maxWidth: "100%" }}
+                size="small"
+                placeholder="Введите наименование…"
+                value={massRepairName}
+                onChange={(e) => setMassRepairName(e.target.value)}
+                allowClear
+              />
+
+              <Button
+                size="small"
+                type="primary"
+                ghost
+                icon={<CheckSquareOutlined />}
+                onClick={fillSelectedRepair}
+                disabled={!selectedRowKeys.length}
+              >
+                Заполнить выбранные
+              </Button>
+
+              <Button
+                size="small"
+                type="primary"
+                ghost
+                icon={<SelectOutlined />}
+                onClick={fillAllRepair}
+                disabled={!tableData.length}
+              >
+                Заполнить все
+              </Button>
+            </Card>
+
             <Table
               rowSelection={rowSelection}
-              className="custom-table" // Применяем стили через className
+              className="custom-table"
               columns={columns}
               dataSource={tableData}
-              scroll={{
-                x: "max-content",
-                y: 550 /* Уменьшение высоты прокрутки */,
-              }}
+              scroll={{ x: "max-content", y: 520 }}
               pagination={{
                 pageSize,
                 size: "small",
@@ -617,11 +735,52 @@ const CreateZapiskaFromImport = () => {
                   setPageSize(pageSize);
                 },
               }}
-              showSorterTooltip={{
-                target: "sorter-icon",
-              }}
+              showSorterTooltip={{ target: "sorter-icon" }}
             />
+
+            {/* Статистика по ЕИ */}
+            <Divider style={{ marginTop: 12, marginBottom: 12 }} />
+            <h4 style={{ marginTop: 0, marginBottom: 8 }}>
+              Итоги по единицам измерения
+            </h4>
+
+            <Space direction="vertical" size={6} style={{ width: "100%" }}>
+              <div style={{ fontSize: 13, color: "#475467" }}>
+                <b style={{ color: "#344054" }}>Как указано в данных:</b>&nbsp;
+                {Object.keys(stats.raw).length ? (
+                  Object.entries(stats.raw).map(([u, v]) => (
+                    <Tag key={u} style={{ marginBottom: 6 }}>
+                      {String(u).toUpperCase()}:{" "}
+                      {Number(v).toLocaleString("ru-RU")}
+                    </Tag>
+                  ))
+                ) : (
+                  <span>—</span>
+                )}
+              </div>
+
+              <div style={{ fontSize: 13, color: "#475467" }}>
+                <b style={{ color: "#344054" }}>
+                  По категориям (в базовых единицах):
+                </b>
+                &nbsp;
+                {Object.keys(stats.normalized).length ? (
+                  Object.entries(stats.normalized).map(
+                    ([catKey, { total, unit }]) => (
+                      <Tag key={catKey} color="blue" style={{ marginBottom: 6 }}>
+                        {catName.get(catKey) || catKey}:{" "}
+                        {Number(total).toLocaleString("ru-RU")}{" "}
+                        {String(unit).toUpperCase()}
+                      </Tag>
+                    )
+                  )
+                ) : (
+                  <span>—</span>
+                )}
+              </div>
+            </Space>
           </Content>
+
           <Footer style={{ textAlign: "center" }}>
             Югорское УМТСиК © {year.getFullYear()}
           </Footer>
@@ -631,7 +790,6 @@ const CreateZapiskaFromImport = () => {
             title="Выход"
             onCancel={handleCancel}
             footer={[
-              // Да — ВЫЙТИ С СОХРАНЕНИЕМ
               <Button
                 key="yes"
                 className="btn-send"
@@ -640,11 +798,9 @@ const CreateZapiskaFromImport = () => {
               >
                 Да
               </Button>,
-              // Отмена — просто закрыть модалку
               <Button key="cancel" className="btn-save" onClick={handleCancel}>
                 Отмена
               </Button>,
-              // Нет — выход БЕЗ сохранения
               <Button
                 key="no"
                 className="btn-exit"
@@ -657,6 +813,7 @@ const CreateZapiskaFromImport = () => {
           >
             <p>Сохранить изменения перед выходом?</p>
           </Modal>
+
           <Modal
             open={isModalOpenForSave}
             title="Сохранить?"

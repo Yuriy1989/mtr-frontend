@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import StatusTag from "../components/status/StatusTag";
 import {
   Table,
   Divider,
@@ -13,6 +14,7 @@ import {
   ConfigProvider,
   App,
   Tooltip,
+  DatePicker,
 } from "antd";
 import {
   DeleteOutlined,
@@ -24,14 +26,13 @@ import { api as apiApp } from "../utils/ApiApplications";
 import { api as apiRegions } from "../utils/ApiDirectories";
 import { api as apiApplications } from "../utils/ApiApplications";
 import { api as apiMtrList } from "../utils/ApiMtrList";
+import { api as apiDirectories } from "../utils/ApiDirectories"; // NEW: справочники для итогов по категориям
 import exportApp3Excel from "../utils/export/exportApp3Excel";
-import {
-  STATUS_FOR_APP3,
-  statusColor,
-  normalizeStatus,
-} from "../constants/status";
+import { STATUS_FOR_APP3, normalizeStatus } from "../constants/status";
 import { ROLE_IDS } from "../constants/rules";
 import "../theme/Application.css";
+
+const { RangePicker } = DatePicker;
 
 const toLocalDate = (d) => (d ? dayjs(d).format("DD.MM.YYYY") : "—");
 
@@ -59,16 +60,36 @@ export default function ShowApplications() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteRecord, setDeleteRecord] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  // NEW: диапазон по умолчанию — последние 7 дней
+  const [dateRange, setDateRange] = useState([
+    dayjs().subtract(6, "day").startOf("day"),
+    dayjs().endOf("day"),
+  ]);
+
+  // NEW: фильтр по статусу (кликабельные счётчики в футере)
+  const [statusFilter, setStatusFilter] = useState(null); // number | null
+
+  // NEW: справочники для итогов по категориям в Excel
+  const [dimensions, setDimensions] = useState([]);
+  const [catList, setCatList] = useState([]);
+
   const hasEditRole = Array.isArray(userData?.roles)
     ? userData.roles.map(Number).includes(ROLE_IDS.REDAKTOR)
     : false;
   const currentUserId = Number(userData?.id || userData?.user?.id || 0);
 
-  const load = async () => {
+  const load = async (range = dateRange) => {
     try {
       setLoading(true);
+      const [start, end] = Array.isArray(range) ? range : [null, null];
+      const params =
+        start && end
+          ? { start: start.startOf("day").toISOString(), end: end.endOf("day").toISOString() }
+          : {};
+
       const [apps, regs] = await Promise.all([
-        apiApp.getApplications(), // БЭК отдает детализированные записи
+        apiApp.getApplications(params), // бэк умеет фильтровать по периоду
         apiRegions.getRegionsAll(),
       ]);
 
@@ -92,7 +113,6 @@ export default function ShowApplications() {
           ? [...new Set(directionNames)].join(", ")
           : "—";
 
-        // бэк вернёт последний транспорт + количество волн
         const tr = x.transport || null; // { id, status, rejectReason, wave? }
         const waves = Number(x.transportCount || x.waves || 0) || (tr ? 1 : 0);
 
@@ -104,7 +124,7 @@ export default function ShowApplications() {
           appCreatedAt: a.createdAt,
           appUpdatedAt: a.updatedAt,
           appRowsCount: x.rowsCount ?? 0,
-          remainderCount: x.remainderCount ?? 0, // кол-во позиций с остатком (бэк добавляет)
+          remainderCount: x.remainderCount ?? 0,
 
           zapiskaId: z?.id ?? null,
           zapStatus: normalizeStatus(z?.status),
@@ -120,7 +140,7 @@ export default function ShowApplications() {
                 wave: tr.wave || null,
               }
             : null,
-          waves, // всего волн (заявок)
+          waves,
         };
       });
 
@@ -136,6 +156,24 @@ export default function ShowApplications() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // NEW: подтягиваем справочники ЕИ один раз
+  useEffect(() => {
+    (async () => {
+      try {
+        const [dims, cats] = await Promise.all([
+          apiDirectories.getDimensionsAll(),
+          apiDirectories.getDimensionCategories(),
+        ]);
+        setDimensions(Array.isArray(dims) ? dims : []);
+        setCatList(Array.isArray(cats) ? cats : []);
+      } catch (e) {
+        console.error("Не удалось получить справочники ЕИ:", e);
+        setDimensions([]);
+        setCatList([]);
+      }
+    })();
   }, []);
 
   const handleEditApp3 = async (zapiskaId) => {
@@ -160,9 +198,7 @@ export default function ShowApplications() {
   const handleDeleteApp3 = async (appId, appStatus) => {
     if (!appId) return antdMsg.warning("Не найден ID Приложения №3");
     if (normalizeStatus(appStatus) >= 50)
-      return antdMsg.warning(
-        "Нельзя удалять отправленные приложения (статус ≥ 50)."
-      );
+      return antdMsg.warning("Нельзя удалять отправленные приложения (статус ≥ 50).");
 
     setDeleteRecord({ appId, appStatus });
     setDeleteOpen(true);
@@ -185,9 +221,7 @@ export default function ShowApplications() {
         if (typeof v === "number") return v !== 0;
         if (typeof v === "string") {
           const s = v.trim().toLowerCase();
-          return (
-            s !== "" && s !== "0" && s !== "false" && s !== "нет" && s !== "no"
-          );
+          return s !== "" && s !== "0" && s !== "false" && s !== "нет" && s !== "no";
         }
         return false;
       };
@@ -208,6 +242,9 @@ export default function ShowApplications() {
           supplyVolume: v.supplyVolume,
           created: v.created,
           urgent: toBool(row?.express),
+          // NEW: добавили служебные колонки, чтобы ушли в Excel
+          repairObjectName: row?.repairObjectName ?? null,
+          note: row?.note ?? null,
         };
       });
 
@@ -245,11 +282,7 @@ export default function ShowApplications() {
           recipientName: r2?.transit || "",
           m11Date: r2?.dateM11 || null,
           m11Number: r2?.numberM11 || "",
-          shippedQty: Number.isFinite(shipped)
-            ? shipped
-            : shipped === 0
-            ? 0
-            : null,
+          shippedQty: Number.isFinite(shipped) ? shipped : shipped === 0 ? 0 : null,
           note: r2?.addNote || "",
         };
       }
@@ -262,6 +295,8 @@ export default function ShowApplications() {
       await exportApp3Excel(datasetWithExtras, {
         filename: `Приложение_3_${zapiskaId}.xlsx`,
         meta: { zapiskaId, app3Id },
+        dims: dimensions,     // NEW
+        cats: catList,        // NEW
       });
 
       antdMsg.success("Экспортировано в Excel");
@@ -305,9 +340,7 @@ export default function ShowApplications() {
       title: "Статус Прил. №3",
       dataIndex: "appStatus",
       width: 160,
-      render: (s) => (
-        <Tag color={statusColor(s)}>{STATUS_FOR_APP3[s] ?? s}</Tag>
-      ),
+      render: (s) => <StatusTag code={s} type="app3" />,
       sorter: (a, b) => a.appStatus - b.appStatus,
     },
 
@@ -322,9 +355,7 @@ export default function ShowApplications() {
         return (
           <Space size={6} wrap>
             <Tag color={color}>{text}</Tag>
-            {r.transport?.wave != null && (
-              <Tag>Итерация #{r.transport.wave}</Tag>
-            )}
+            {r.transport?.wave != null && <Tag>Итерация #{r.transport.wave}</Tag>}
             {r.transport?.status === 30 && r.transport?.reason ? (
               <Tooltip title={r.transport.reason}>
                 <Tag color="red-inverse">Причина</Tag>
@@ -452,6 +483,12 @@ export default function ShowApplications() {
     return map;
   }, [rows]);
 
+  // NEW: применяем фильтр по статусу к источнику данных таблицы
+  const dataFiltered = useMemo(() => {
+    if (statusFilter == null) return rows;
+    return rows.filter((r) => r.appStatus === Number(statusFilter));
+  }, [rows, statusFilter]);
+
   return (
     <ConfigProvider
       theme={{
@@ -470,38 +507,51 @@ export default function ShowApplications() {
     >
       <Divider orientation="left" style={{ marginBottom: 8 }}>
         Приложение № 3 — список
-        <Button
-          type="link"
-          icon={<ReloadOutlined />}
-          onClick={load}
-          style={{ marginLeft: 8, padding: 0 }}
-        >
-          Обновить
-        </Button>
       </Divider>
 
-      <Card className="zapiski-card" bordered>
-        <Space size="small" wrap style={{ width: "100%", marginBottom: 8 }}>
-          {Object.entries(STATUS_FOR_APP3).map(([code, label]) => {
-            const c = Number(code);
-            const count = counters.get(c) || 0;
-            return (
-              <Tag
-                key={code}
-                color={statusColor(c)}
-                style={{ padding: "2px 8px" }}
-              >
-                {label}: {count}
-              </Tag>
-            );
-          })}
-          <Tag style={{ padding: "2px 8px" }}>Всего: {rows.length}</Tag>
-        </Space>
+      {/* NEW: панель периода */}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", margin: "0 0 8px 8px" }}>
+        <RangePicker
+          size="small"
+          format="DD.MM.YYYY"
+          value={dateRange}
+          onChange={(r) => setDateRange(r)}
+          allowClear={false}
+        />
+        <Button
+          size="small"
+          icon={<ReloadOutlined />}
+          onClick={() => load()}
+          title="Обновить по выбранному периоду"
+        >
+          Показать
+        </Button>
+        <Button
+          size="small"
+          onClick={() => {
+            const def = [dayjs().subtract(6, "day").startOf("day"), dayjs().endOf("day")];
+            setDateRange(def);
+            load(def);
+          }}
+        >
+          За 7 дней
+        </Button>
+        {statusFilter != null && (
+          <Tag
+            color="blue"
+            style={{ marginLeft: 8, cursor: "pointer" }}
+            onClick={() => setStatusFilter(null)}
+          >
+            Сбросить фильтр статуса
+          </Tag>
+        )}
+      </div>
 
+      <Card className="zapiski-card" bordered>
         <Table
           className="zapiski-table z-compact"
           columns={columns}
-          dataSource={rows}
+          dataSource={dataFiltered}
           rowKey="key"
           size="small"
           bordered={false}
@@ -510,8 +560,46 @@ export default function ShowApplications() {
           sticky
           pagination={{ pageSize: 20, showSizeChanger: true }}
           scroll={{ x: "max-content" }}
+          footer={() => (
+            <div
+              style={{
+                display: "flex",
+                gap: 12,
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "flex-end",
+                padding: "4px 8px",
+              }}
+            >
+              {Object.keys(STATUS_FOR_APP3).map((code) => {
+                const c = Number(code);
+                const count = counters.get(c) || 0;
+                const active = statusFilter === c;
+                return (
+                  <span
+                    key={code}
+                    style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}
+                    onClick={() => setStatusFilter(active ? null : c)}
+                    title={active ? "Сбросить фильтр" : "Фильтровать по статусу"}
+                  >
+                    <StatusTag code={c} type="app3" />
+                    <Tag color={active ? "blue" : "default"} style={{ padding: "0 8px" }}>{count}</Tag>
+                  </span>
+                );
+              })}
+              <Tag
+                style={{ padding: "0 8px", cursor: "pointer" }}
+                color={statusFilter == null ? "blue" : "default"}
+                onClick={() => setStatusFilter(null)}
+                title="Показать все"
+              >
+                Всего: {rows.length}
+              </Tag>
+            </div>
+          )}
         />
       </Card>
+
       <Modal
         open={deleteOpen}
         title="Удалить Приложение №3?"

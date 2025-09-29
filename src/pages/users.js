@@ -25,7 +25,6 @@ const Users = () => {
   const [regions, setRegions] = useState([]); //регионы
   const [storages, setStorages] = useState([]); //склады
   const [users, setUsers] = useState([]); //пользователи
-  const [editingKey, setEditingKey] = useState("");
   const [messageApi, contextHolder] = message.useMessage(); //сообщения об успешности создания пользователя
   const [isEditingForm, setIsEditingForm] = useState(false);
   const [editingUserId, setEditingUserId] = useState(null);
@@ -98,7 +97,7 @@ const Users = () => {
         return (
           <>
             <Typography.Link
-              disabled={editingKey !== ""}
+              // disabled={editingKey !== ""}
               onClick={() => edit(record)}
             >
               Редактировать
@@ -108,7 +107,9 @@ const Users = () => {
               title="Подтвердите удаление?"
               onConfirm={() => handleDelete(record.key)}
             >
-              <Typography.Link disabled={editingKey !== ""}>
+              <Typography.Link
+              // disabled={editingKey !== ""}
+              >
                 Удалить
               </Typography.Link>
             </Popconfirm>
