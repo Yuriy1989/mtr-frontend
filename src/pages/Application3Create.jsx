@@ -1,5 +1,5 @@
-// src/pages/Application3Create.jsx
-import { useEffect, useMemo, useState } from "react";
+// C:\Server\data\htdocs\umtsik\mtr\src\pages\Application3Create.jsx
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import {
@@ -18,7 +18,10 @@ import {
   Space,
   Tooltip,
   Select,
-  Switch,            // ⬅️ NEW
+  Switch,
+  Drawer,
+  Descriptions,
+  Empty,
 } from "antd";
 import {
   SaveOutlined,
@@ -26,6 +29,7 @@ import {
   SearchOutlined,
   DownloadOutlined,
   SendOutlined,
+  HistoryOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { api as ApiZapiski } from "../utils/ApiZapiski";
@@ -54,6 +58,10 @@ const parseQty = (v) => {
 };
 const fmtDate = (iso) => (iso ? dayjs(iso).format("DD.MM.YYYY") : "");
 const isoOrNull = (d) => (d ? d.toISOString() : null);
+const fmtNum = (n) =>
+  Number.isFinite(n) ? Number(n).toLocaleString("ru-RU") : "—";
+const fmtDateOnly = (v) =>
+  v ? (dayjs(v).isValid() ? dayjs(v).format("DD.MM.YYYY") : String(v)) : "—";
 
 const mapMtrToRows = (mtrList = []) =>
   (mtrList || []).map((row, idx) => {
@@ -97,7 +105,7 @@ const defaultsPerRow = {
   recipientName: "",
   m11Date: null,
   m11Number: "",
-  shippedQty: null,
+  shippedQty: null, // "эта волна" (пока не отправили)
   note: "",
 };
 
@@ -109,7 +117,7 @@ export default function Application3Create() {
   const location = useLocation();
   const passedZapiska = location.state?.zapiska || null;
   const stateLinkId = location.state?.linkId;
-  const openLeftoversOnly = !!location.state?.leftoversOnly; // ⬅️ NEW
+  const openLeftoversOnly = !!location.state?.leftoversOnly;
   const { message } = App.useApp();
 
   const normalizeId = (v) => {
@@ -139,11 +147,11 @@ export default function Application3Create() {
   const [bulkTransportNumber, setBulkTransportNumber] = useState("");
   const [globalQuery, setGlobalQuery] = useState("");
   const [urgentOnly, setUrgentOnly] = useState(false);
-  const [leftoversOnly, setLeftoversOnly] = useState(false); // ⬅️ NEW
+  const [leftoversOnly, setLeftoversOnly] = useState(false);
   const [app3Status, setApp3Status] = useState(null);
 
-  // NEW: карта «уже было отгружено» на момент открытия (для ограничений)
-  const [baseShipped, setBaseShipped] = useState({}); // key -> number  ⬅️ NEW
+  // сколько уже зафиксировано в БД на момент загрузки (итог)
+  const [baseShipped, setBaseShipped] = useState({});
 
   const isRowLockedByStatus = (row) => Number(row?.vl06Status) === 50;
   const [bulkRecipient, setBulkRecipient] = useState("");
@@ -152,14 +160,11 @@ export default function Application3Create() {
   const [otgruzkaDate, setOtgruzkaDate] = useState(null);
   const [bulkM11Number, setBulkM11Number] = useState("");
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
-  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
   const [exitOpen, setExitOpen] = useState(false);
   const readOnly = Number(app3Status) === 50 || Number(zapiska?.status) === 50;
 
-  // NEW: флаг блокировки UI, пока заявка на согласовании
   const [app3SendLock, setApp3SendLock] = useState(false);
 
-  // NEW: справочники ЕИ
   const [dimensions, setDimensions] = useState([]);
   const [catList, setCatList] = useState([]);
 
@@ -171,7 +176,6 @@ export default function Application3Create() {
     return () => clearTimeout(t);
   }, [globalQuery]);
 
-  // NEW: dirty не должен считаться при sendLock
   useEffect(() => {
     if (!loading && !readOnly && !app3SendLock) setDirty(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -185,6 +189,7 @@ export default function Application3Create() {
     };
     window.addEventListener("beforeunload", onBeforeUnload);
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, readOnly, app3SendLock]);
 
   useEffect(() => {
@@ -210,8 +215,9 @@ export default function Application3Create() {
     app3SendLock,
   ]);
 
+  // ⛔ Больше не блокируем форму на время saving
   const controlsDisabled =
-    readOnly || saving || sending || uiLocked || app3SendLock;
+    readOnly || sending || uiLocked || app3SendLock;
 
   useEffect(() => {
     const run = async () => {
@@ -227,7 +233,8 @@ export default function Application3Create() {
         if (!app) throw new Error("Application not found");
 
         const zId = app?.zapiska?.id;
-        if (!Number.isFinite(Number(zId))) throw new Error("zapiskaId not found");
+        if (!Number.isFinite(Number(zId)))
+          throw new Error("zapiskaId not found");
 
         setZapiskaId(Number(zId));
         setApp3Id(app.id);
@@ -248,7 +255,7 @@ export default function Application3Create() {
           acc[r.key] = { ...defaultsPerRow };
           return acc;
         }, {});
-        const baseShippedLocal = {}; // ⬅️ NEW
+        const baseShippedLocal = {};
 
         const appRes = await apiApplications.getAppendix3ByZapiska(zId);
         const savedRows = appRes?.data?.rows || [];
@@ -272,27 +279,23 @@ export default function Application3Create() {
             recipientName: r?.transit || "",
             m11Date: r?.dateM11 || null,
             m11Number: r?.numberM11 || "",
-            shippedQty:
-              Number.isFinite(shipped) ? shipped : shipped === 0 ? 0 : null,
+            shippedQty: null, // волна редактируется в UI, сохраняется только при "Отправить"
             note: r?.addNote || "",
           };
 
-          // фиксируем "отгружено ранее" на момент открытия
           baseShippedLocal[key] =
             Number.isFinite(shipped) && shipped >= 0 ? shipped : 0;
         }
 
         setRowExtras(baseExtras);
-        setBaseShipped(baseShippedLocal); // ⬅️ NEW
+        setBaseShipped(baseShippedLocal);
 
         const regs = await apiRegions.getRegionsAll();
         setRegions(regs || []);
         setDirty(false);
 
-        // стартовый показ «Остатки»:
-        // если пришли со state leftoversOnly или статус = 60 (частично) — включаем
         const isPartial = Number(app.status) === 60;
-        setLeftoversOnly(openLeftoversOnly || isPartial); // ⬅️ NEW
+        setLeftoversOnly(openLeftoversOnly || isPartial);
       } catch (e) {
         console.error(e);
         message.error("Ошибка загрузки Приложения № 3");
@@ -305,7 +308,6 @@ export default function Application3Create() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linkId]);
 
-  // справочники ЕИ
   useEffect(() => {
     (async () => {
       try {
@@ -344,36 +346,64 @@ export default function Application3Create() {
         })
       : "—";
 
-  // обновление доп. полей (с учётом блокировок)
   const setExtra = (rowKey, patch) => {
     if (readOnly || sending || uiLocked || app3SendLock) return;
     setRowExtras((p) => ({ ...p, [rowKey]: { ...p[rowKey], ...patch } }));
   };
 
-  const doSend = async () => {
+  // === commit-логика и обычное сохранение ===
+  const remainderSavedOf = useCallback(
+    (row) => {
+      const vol = parseQty(row.supplyVolume);
+      const shippedWas = Number(baseShipped[row.key] ?? 0);
+      if (!Number.isFinite(vol)) return null;
+      return Math.max(0, vol - shippedWas);
+    },
+    [baseShipped]
+  );
+
+  const remainderCurrentOf = (row) => {
+    const vol = parseQty(row.supplyVolume);
+    const prev = Number(baseShipped[row.key] ?? 0);
+    const wave =
+      typeof row.__extras?.shippedQty === "number"
+        ? row.__extras.shippedQty
+        : 0;
+    if (!Number.isFinite(vol)) return null;
+    return Math.max(0, vol - (prev + wave));
+  };
+
+  const isRowEditable = (row) => {
+    if (isRowLockedByStatus(row)) return false;
+    if (!app3SendLock && Number(app3Status) < 50) return true;
+    return (remainderSavedOf(row) || 0) > 0;
+  };
+
+  const normalizeStr = (s) => (s == null ? "" : String(s));
+
+  // История
+  const [historyOpenFor, setHistoryOpenFor] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyItems, setHistoryItems] = useState([]);
+  const [historyCurrentRow, setHistoryCurrentRow] = useState(null);
+
+  const openHistory = async (row) => {
     try {
-      setUiLocked(true);
-      setSending(true);
-      if (dirty && !app3SendLock) {
-        await handleSave();
+      setHistoryOpenFor(row);
+      setHistoryLoading(true);
+      const appRow = appRowsRaw.find((x) => x?.mtrList?.id === row.key);
+      setHistoryCurrentRow(appRow || null);
+      if (!appRow?.id) {
+        setHistoryItems([]);
+      } else {
+        const list = await apiApplications.getApp3RowHistory(appRow.id);
+        setHistoryItems(Array.isArray(list) ? list : []);
       }
-      const resp = await ApiZapiski.sendToSent50(zapiskaId);
-      const newStatus = resp?.data?.status ?? resp?.status ?? 60;
-      setApp3Status(newStatus);
-      setApp3SendLock(true);
-      setZapiska((prev) => (prev ? { ...prev, status: newStatus } : prev));
-      setDirty(false);
-      message.success(
-        newStatus === 50
-          ? "Отправлено полностью. Заявка создана."
-          : "Отправлено частично. Создана новая заявка."
-      );
     } catch (e) {
       console.error(e);
-      message.error("Не удалось отправить. Попробуйте позже.");
-      setUiLocked(false);
+      setHistoryItems([]);
     } finally {
-      setSending(false);
+      setHistoryLoading(false);
     }
   };
 
@@ -386,73 +416,6 @@ export default function Application3Create() {
     [mtrRows, rowExtras]
   );
 
-  // остаток «по сохранённым данным» (что реально ещё можно отправить)
-  const remainderSavedOf = (row) => {
-    const vol = parseQty(row.supplyVolume);
-    const shippedWas = Number(baseShipped[row.key] ?? 0);
-    if (!Number.isFinite(vol)) return null;
-    return Math.max(0, vol - shippedWas);
-  };
-
-  // остаток «по текущему вводу»
-  const remainderCurrentOf = (row) => {
-    const vol = parseQty(row.supplyVolume);
-    const shippedNow =
-      typeof row.__extras?.shippedQty === "number"
-        ? row.__extras.shippedQty
-        : 0;
-    if (!Number.isFinite(vol)) return null;
-    return Math.max(0, vol - shippedNow);
-  };
-
-  // строка доступна для редактирования, если есть остаток
-  const isRowEditable = (row) =>
-    !isRowLockedByStatus(row) && (remainderSavedOf(row) || 0) > 0;
-
-  const normalizeStr = (s) => (s == null ? "" : String(s));
-
-  const globallyFilteredRows = useMemo(() => {
-    const q = normalize(normalizeStr(debouncedQuery));
-    let base = datasetWithExtras;
-
-    if (urgentOnly) base = base.filter((rec) => !!rec.urgent);
-    if (leftoversOnly) base = base.filter((rec) => (remainderSavedOf(rec) || 0) > 0); // ⬅️ NEW
-
-    if (!q) return base;
-
-    return base.filter((rec) => {
-      const ex = rec.__extras;
-      const hay = [
-        rec.urgent ? "срочно" : "",
-        rec.nameMTR,
-        rec.address,
-        rec.supply,
-        rec.factory,
-        rec.storage,
-        fmtDate(rec.vacationOfTheMaterial),
-        rec.material,
-        rec.party,
-        rec.basic,
-        String(parseQty(rec.supplyVolume)),
-        rec.created,
-        fmtDate(ex.shipmentRequestDate),
-        ex.transportRequest,
-        ex.transportNumber,
-        fmtDate(ex.shipmentDate),
-        ex.recipientName,
-        fmtDate(ex.m11Date),
-        ex.m11Number,
-        ex.shippedQty != null ? String(ex.shippedQty) : "",
-        ex.note,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [datasetWithExtras, urgentOnly, leftoversOnly, debouncedQuery]);
-
-  // ======= нормализация по категориям (для сводки) =======
   const lower = (s) => (s == null ? "" : String(s).trim().toLowerCase());
 
   const dimByCode = useMemo(() => {
@@ -502,10 +465,59 @@ export default function Application3Create() {
     return n * k;
   };
 
+  const globallyFilteredRows = useMemo(() => {
+    const q = normalize(normalizeStr(debouncedQuery));
+    let base = datasetWithExtras;
+
+    if (urgentOnly) base = base.filter((rec) => !!rec.urgent);
+    if (leftoversOnly)
+      base = base.filter((rec) => (remainderSavedOf(rec) || 0) > 0);
+
+    if (!q) return base;
+
+    return base.filter((rec) => {
+      const ex = rec.__extras;
+      const hay = [
+        rec.urgent ? "срочно" : "",
+        rec.nameMTR,
+        rec.address,
+        rec.supply,
+        rec.factory,
+        rec.storage,
+        fmtDate(rec.vacationOfTheMaterial),
+        rec.material,
+        rec.party,
+        rec.basic,
+        String(parseQty(rec.supplyVolume)),
+        rec.created,
+        fmtDate(ex.shipmentRequestDate),
+        ex.transportRequest,
+        ex.transportNumber,
+        fmtDate(ex.shipmentDate),
+        ex.recipientName,
+        fmtDate(ex.m11Date),
+        ex.m11Number,
+        ex.shippedQty != null ? String(ex.shippedQty) : "",
+        ex.note,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [
+    datasetWithExtras,
+    urgentOnly,
+    leftoversOnly,
+    debouncedQuery,
+    remainderSavedOf,
+  ]);
+
   const totals = useMemo(() => {
     let rows = datasetWithExtras;
     if (urgentOnly) rows = rows.filter((r) => !!r.urgent);
-    if (leftoversOnly) rows = rows.filter((r) => (remainderSavedOf(r) || 0) > 0); // ⬅️ NEW
+    if (leftoversOnly)
+      rows = rows.filter((r) => (remainderSavedOf(r) || 0) > 0);
 
     const total = rows.length;
 
@@ -516,24 +528,34 @@ export default function Application3Create() {
 
     rows.forEach((r) => {
       const ex = r.__extras || {};
-      const shipped = typeof ex.shippedQty === "number" ? ex.shippedQty : 0;
+      const wave = typeof ex.shippedQty === "number" ? ex.shippedQty : 0;
+      const prev = Number(baseShipped[r.key] ?? 0);
       const vol = parseQty(r.supplyVolume) || 0;
 
-      const remainder = Number.isFinite(vol) ? Math.max(0, vol - shipped) : 0;
+      const remainder = Number.isFinite(vol)
+        ? Math.max(0, vol - (prev + wave))
+        : 0;
 
       if (remainder > 0) remainderCount += 1;
-      shippedSum += shipped;
+      shippedSum += prev + (Number.isFinite(wave) ? wave : 0);
       volumeSum += vol;
-      if (shipped > vol && Number.isFinite(vol)) overCount += 1;
+      if (prev + wave > vol && Number.isFinite(vol)) overCount += 1;
     });
 
     return { total, shippedSum, volumeSum, overCount, remainderCount };
-  }, [datasetWithExtras, urgentOnly, leftoversOnly]);
+  }, [
+    datasetWithExtras,
+    urgentOnly,
+    leftoversOnly,
+    remainderSavedOf,
+    baseShipped,
+  ]);
 
   const totalsByCategory = useMemo(() => {
     let rows = datasetWithExtras;
     if (urgentOnly) rows = rows.filter((r) => !!r.urgent);
-    if (leftoversOnly) rows = rows.filter((r) => (remainderSavedOf(r) || 0) > 0); // ⬅️ NEW
+    if (leftoversOnly)
+      rows = rows.filter((r) => (remainderSavedOf(r) || 0) > 0);
 
     const acc = new Map();
     for (const r of rows) {
@@ -543,18 +565,18 @@ export default function Application3Create() {
       const base = baseByCategory.get(dim.category);
       const unit = base?.code || base?.nameDimension || "";
       const planned = toBase(dim, parseQty(r.supplyVolume));
-      const shipped = toBase(
-        dim,
-        typeof r.__extras?.shippedQty === "number" ? r.__extras.shippedQty : 0
-      );
+      const prev = Number(baseShipped[r.key] ?? 0);
+      const wave =
+        typeof r.__extras?.shippedQty === "number" ? r.__extras.shippedQty : 0;
+      const shipped = toBase(dim, prev + wave);
 
       if (planned == null && shipped == null) continue;
 
-      const prev = acc.get(dim.category) || { unit, planned: 0, shipped: 0 };
+      const prevAcc = acc.get(dim.category) || { unit, planned: 0, shipped: 0 };
       acc.set(dim.category, {
         unit,
-        planned: prev.planned + (Number(planned) || 0),
-        shipped: prev.shipped + (Number(shipped) || 0),
+        planned: prevAcc.planned + (Number(planned) || 0),
+        shipped: prevAcc.shipped + (Number(shipped) || 0),
       });
     }
 
@@ -564,11 +586,22 @@ export default function Application3Create() {
         unit: v.unit,
         planned: v.planned,
         shipped: v.shipped,
-        remainder: Math.max(0, (Number(v.planned) || 0) - (Number(v.shipped) || 0)),
+        remainder: Math.max(
+          0,
+          (Number(v.planned) || 0) - (Number(v.shipped) || 0)
+        ),
       };
     }
     return out;
-  }, [datasetWithExtras, urgentOnly, leftoversOnly, baseByCategory, resolveDimension]);
+  }, [
+    datasetWithExtras,
+    urgentOnly,
+    leftoversOnly,
+    remainderSavedOf,
+    resolveDimension,
+    baseByCategory,
+    baseShipped,
+  ]);
 
   const isM11Invalid = (rowKey) => {
     const ex = rowExtras[rowKey] || {};
@@ -579,14 +612,21 @@ export default function Application3Create() {
   };
 
   const textSearchProps = ({ accessor }) => ({
-    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
+    filterDropdown: ({
+      setSelectedKeys,
+      selectedKeys,
+      confirm,
+      clearFilters,
+    }) => (
       <div style={{ padding: 8, width: 220 }}>
         <Input
           autoFocus
           allowClear
           placeholder="Поиск…"
           value={selectedKeys[0]}
-          onChange={(e) => setSelectedKeys(e.target.value ? [e.target.value] : [])}
+          onChange={(e) =>
+            setSelectedKeys(e.target.value ? [e.target.value] : [])
+          }
           onPressEnter={() => confirm()}
           style={{ marginBottom: 8, display: "block" }}
         />
@@ -614,7 +654,12 @@ export default function Application3Create() {
   });
 
   const numberRangeProps = ({ accessor }) => ({
-    filterDropdown: ({ setSelectedKeys, selectedKeys = [], confirm, clearFilters }) => {
+    filterDropdown: ({
+      setSelectedKeys,
+      selectedKeys = [],
+      confirm,
+      clearFilters,
+    }) => {
       const [min = "", max = ""] = selectedKeys;
       return (
         <div style={{ padding: 8, width: 220 }}>
@@ -748,15 +793,38 @@ export default function Application3Create() {
       ...textSearchProps({ accessor: (r) => r.basic }),
     },
     {
-      title: "Объем поставки",
+      title: "Объем поставки (план)",
       dataIndex: "supplyVolume",
-      width: 130,
-      align: "right",
-      render: (v) => {
-        const n = parseQty(v);
-        return n ? n : "—";
+      width: 160,
+      align: "left",
+      render: (_, rec) => {
+        const plan = parseQty(rec.supplyVolume);
+        const rem = remainderSavedOf(rec);
+        return (
+          <div style={{ lineHeight: 1.1 }}>
+            <div>
+              <b>Остаток:</b> {fmtNum(rem)}
+            </div>
+            <div style={{ color: "rgba(0,0,0,.65)" }}>План: {fmtNum(plan)}</div>
+          </div>
+        );
       },
       ...numberRangeProps({ accessor: (r) => parseQty(r.supplyVolume) }),
+    },
+    {
+      title: "История",
+      width: 100,
+      align: "center",
+      fixed: "right",
+      render: (_, rec) => (
+        <Button
+          size="small"
+          icon={<HistoryOutlined />}
+          onClick={() => openHistory(rec)}
+        >
+          История
+        </Button>
+      ),
     },
   ];
 
@@ -950,7 +1018,9 @@ export default function Application3Create() {
           <Input
             size="small"
             value={v}
-            onChange={(e) => setExtra(rec.key, { recipientName: e.target.value })}
+            onChange={(e) =>
+              setExtra(rec.key, { recipientName: e.target.value })
+            }
             placeholder="Транзитный / конечный"
             disabled={controlsDisabled || !isRowEditable(rec)}
           />
@@ -1002,102 +1072,133 @@ export default function Application3Create() {
     },
 
     {
-      title: "Объем поставки",
+      title: "Объем поставки (план)",
       dataIndex: "supplyVolume",
-      width: 140,
-      align: "right",
+      width: 160,
+      align: "left",
       render: (_, rec) => {
-        const n = parseQty(rec.supplyVolume);
-        return n ? n : "—";
+        const plan = parseQty(rec.supplyVolume);
+        const rem = remainderSavedOf(rec);
+        return (
+          <div style={{ lineHeight: 1.1 }}>
+            <div>
+              <b>Остаток:</b> {fmtNum(rem)}
+            </div>
+            <div style={{ color: "rgba(0,0,0,.65)" }}>План: {fmtNum(plan)}</div>
+          </div>
+        );
       },
       ...numberRangeProps({ accessor: (r) => parseQty(r.supplyVolume) }),
     },
     {
       title: "Отгружено (кол-во)",
-      width: 360,
+      width: 420,
       align: "right",
       render: (_, rec) => {
-        const maxQty = parseQty(rec.supplyVolume);
-        const prev = Number(baseShipped[rec.key] ?? 0); // уже отгружено ранее
-        const val = rowExtras[rec.key]?.shippedQty;
-        const num = typeof val === "number" ? val : null;
+        const plan = parseQty(rec.supplyVolume);
+        const prev = Number(baseShipped[rec.key] ?? 0);
+        const remSaved = Number.isFinite(plan)
+          ? Math.max(0, plan - prev)
+          : null;
 
-        const minAllowed = Number.isFinite(prev) ? prev : 0; // нельзя меньше ранее отправленного
-        const maxAllowed = Number.isFinite(maxQty) ? maxQty : undefined;
+        const val = rowExtras[rec.key]?.shippedQty;
+        const wave = typeof val === "number" ? val : null; // в этой волне
+
+        const minAllowed = 0;
+        const maxAllowed = Number.isFinite(remSaved) ? remSaved : undefined;
 
         const setVal = (n) =>
           setExtra(rec.key, {
             shippedQty:
-              typeof n === "number" ? Math.max(minAllowed, Math.min(n, maxQty)) : null,
+              typeof n === "number"
+                ? Math.max(minAllowed, Math.min(n, remSaved ?? n))
+                : null,
           });
 
         const clampOnBlur = () => {
-          if (typeof num !== "number") return;
-          let next = num;
-          if (Number.isFinite(maxQty) && next > maxQty) next = maxQty;
+          if (typeof wave !== "number") return;
+          let next = wave;
+          if (Number.isFinite(remSaved) && next > remSaved) next = remSaved;
           if (next < minAllowed) next = minAllowed;
-          if (next !== num) {
-            setExtra(rec.key, { shippedQty: next });
-          }
+          if (next !== wave) setExtra(rec.key, { shippedQty: next });
         };
 
-        const remainderSaved = Number.isFinite(maxQty)
-          ? Math.max(0, maxQty - minAllowed)
+        const remainderNow = Number.isFinite(plan)
+          ? Math.max(0, plan - (prev + (wave || 0)))
           : null;
 
-        const remainderNow = remainderCurrentOf(rec);
         const editable = !controlsDisabled && isRowEditable(rec);
 
         return (
           <Space
             size={6}
-            style={{ width: "100%", justifyContent: "flex-end", flexWrap: "wrap" }}
+            style={{
+              width: "100%",
+              justifyContent: "flex-end",
+              flexWrap: "wrap",
+            }}
           >
             <InputNumber
               size="small"
               min={minAllowed}
               max={maxAllowed}
-              value={num}
+              value={wave}
               onChange={setVal}
               onBlur={clampOnBlur}
               placeholder="0"
               style={{ width: 160 }}
               disabled={!editable}
             />
-            <Tooltip title="Заполнить максимумом (равно объёму)">
+
+            <Tooltip title="Отправить остаток (до плана)">
               <Button
                 size="small"
                 className="btn-max"
-                onClick={() => Number.isFinite(maxQty) && setExtra(rec.key, { shippedQty: maxQty })}
-                disabled={!editable || !Number.isFinite(maxQty) || maxQty <= 0}
+                onClick={() =>
+                  Number.isFinite(remSaved) &&
+                  setExtra(rec.key, { shippedQty: remSaved })
+                }
+                disabled={
+                  !editable || !Number.isFinite(remSaved) || remSaved <= 0
+                }
               >
                 MAX
               </Button>
             </Tooltip>
 
-            <Tooltip title="Заполнить остатком (добавить всё недостающее до объёма)">
+            <Tooltip title="Отправить остаток (до плана)">
               <Button
                 size="small"
                 className="btn-max"
                 onClick={() =>
-                  Number.isFinite(maxQty) &&
-                  setExtra(rec.key, { shippedQty: Math.max(minAllowed, maxQty) })
+                  Number.isFinite(remSaved) &&
+                  setExtra(rec.key, { shippedQty: remSaved })
                 }
-                disabled={!editable || !Number.isFinite(maxQty) || maxQty <= 0}
+                disabled={
+                  !editable || !Number.isFinite(remSaved) || remSaved <= 0
+                }
               >
                 REM
               </Button>
             </Tooltip>
 
-            <span style={{ color: "rgba(0,0,0,.45)" }}>
-              ранее: {Number.isFinite(minAllowed) ? minAllowed : "—"} / объём:{" "}
-              {Number.isFinite(maxQty) ? maxQty : "—"} / можно ещё:{" "}
-              {Number.isFinite(remainderSaved) ? remainderSaved : "—"}
+            <span style={{ color: "rgba(0,0,0,.65)" }}>
+              ранее фикс.: {fmtNum(prev)} / план: {fmtNum(plan)} / остаток:{" "}
+              {fmtNum(remSaved)}
             </span>
 
-            <span style={{ color: "rgba(0,0,0,.45)" }}>
-              тек. ост.: {Number.isFinite(remainderNow) ? remainderNow : "—"}
+            <span style={{ color: "rgba(0,0,0,.65)" }}>
+              в этой волне: +{fmtNum(wave || 0)} / тек. ост.:{" "}
+              {fmtNum(remainderNow)}
             </span>
+
+            <Button
+              size="small"
+              icon={<HistoryOutlined />}
+              onClick={() => openHistory(rec)}
+            >
+              История
+            </Button>
           </Space>
         );
       },
@@ -1130,28 +1231,31 @@ export default function Application3Create() {
     },
 
     {
-      title: "Остаток",
+      title: "Остаток (тек.)",
       width: 120,
       align: "right",
       render: (_, rec) => {
         const rem = remainderCurrentOf(rec);
-        return Number.isFinite(rem) ? rem : "—";
+        return fmtNum(Number.isFinite(rem) ? rem : null);
       },
     },
   ];
 
   const columns = viewMode === "Основные" ? baseCols : extraCols;
 
+  // Массовые действия
   const fillAllShippedToMax = () => {
     setRowExtras((prev) => {
       const next = { ...prev };
       mtrRows.forEach((r) => {
         if (controlsDisabled || !isRowEditable(r)) return;
-        const maxQty = parseQty(r.supplyVolume);
-        if (Number.isFinite(maxQty) && maxQty > 0) {
+        const plan = parseQty(r.supplyVolume);
+        const prevFix = Number(baseShipped[r.key] ?? 0);
+        const rem = Number.isFinite(plan) ? Math.max(0, plan - prevFix) : 0;
+        if (rem > 0) {
           next[r.key] = {
             ...(next[r.key] || { ...defaultsPerRow }),
-            shippedQty: maxQty,
+            shippedQty: rem, // волна = остаток
           };
         }
       });
@@ -1253,18 +1357,88 @@ export default function Application3Create() {
     });
   };
 
+  // Собрать items для сохранения
+  const buildItems = ({ commit }) => {
+    return mtrRows
+      .filter((r) => !isRowLockedByStatus(r))
+      .map((r) => {
+        const ex = rowExtras[r.key] || {};
+        const plan = parseQty(r.supplyVolume);
+        const prev = Number(baseShipped[r.key] ?? 0);
+        const wave = typeof ex.shippedQty === "number" ? ex.shippedQty : 0;
+
+        // Если commit=true — фиксируем новую волну (prev+wave, с лимитом плана).
+        // Если commit=false — НЕ трогаем отгруженное: оставляем prev (чтобы не создавать волну).
+        let shipped = commit ? prev + wave : prev;
+        if (Number.isFinite(plan)) shipped = Math.min(shipped, plan);
+        shipped = Math.max(shipped, prev);
+
+        return {
+          mtrListId: Number(r.key),
+          dateRequest: ex.shipmentRequestDate || null,
+          dateShipment: ex.shipmentDate || null,
+          format: ex.transportRequest ?? null,
+          transportNumber: ex.transportNumber || null,
+          transit: ex.recipientName || "",
+          dateM11: ex.m11Date || null,
+          numberM11: ex.m11Number || "",
+          shippedQty: shipped, // при обычном save == prev; при commit == prev+wave
+          note: ex.note || "",
+        };
+      });
+  };
+
   const exportAllTables = async () => {
-    if (!datasetWithExtras.length) {
-      message.warning("Нет данных для экспорта.");
-      return;
+    try {
+      if (!datasetWithExtras.length) {
+        message.warning("Нет данных для экспорта.");
+        return;
+      }
+
+      // подтянуть последнюю сохранённую строку приложения для каждой позиции
+      const mapAppRowByMtrId = new Map(
+        (appRowsRaw || [])
+          .filter((r) => r?.mtrList?.id)
+          .map((r) => [r.mtrList.id, r])
+      );
+
+      // подтянуть историю по каждой строке
+      const histories = await Promise.all(
+        datasetWithExtras.map(async (rec) => {
+          const appRow = mapAppRowByMtrId.get(rec.key);
+          try {
+            const list = appRow?.id
+              ? await apiApplications.getApp3RowHistory(appRow.id)
+              : [];
+            return { key: rec.key, list: Array.isArray(list) ? list : [] };
+          } catch {
+            return { key: rec.key, list: [] };
+          }
+        })
+      );
+      const histMap = new Map(histories.map((x) => [x.key, x.list]));
+
+      const rowsForExport = datasetWithExtras.map((rec) => {
+        const appRow = mapAppRowByMtrId.get(rec.key) || null;
+        return {
+          ...rec,
+          __baseShipped: baseShipped[rec.key] ?? 0,
+          __lastSaved: appRow,          // текущее состояние строки приложения
+          __history: histMap.get(rec.key) || [], // снимки "до изменения"
+        };
+      });
+
+      await exportApp3Excel(rowsForExport, {
+        filename: `Приложение_3_${zapiskaId ?? ""}.xlsx`,
+        meta: { zapiskaId, app3Id },
+        dims: dimensions,
+        cats: catList,
+      });
+      message.success("Экспорт выполнен.");
+    } catch (e) {
+      console.error(e);
+      message.error("Ошибка при экспорте в Excel.");
     }
-    await exportApp3Excel(datasetWithExtras, {
-      filename: `Приложение_3_${zapiskaId ?? ""}.xlsx`,
-      meta: { zapiskaId, app3Id },
-      dims: dimensions,
-      cats: catList,
-    });
-    message.success("Экспорт выполнен.");
   };
 
   const handleSave = async () => {
@@ -1287,36 +1461,8 @@ export default function Application3Create() {
       }
       setSaving(true);
 
-      const items = mtrRows
-        .filter((r) => !isRowLockedByStatus(r))
-        .map((r) => {
-          const ex = rowExtras[r.key] || {};
-          const maxQty = parseQty(r.supplyVolume);
-          const minAllowed = Number(baseShipped[r.key] ?? 0);
-          let shipped =
-            typeof ex.shippedQty === "number"
-              ? ex.shippedQty
-              : null;
-
-          // класт: [уже было; объём]
-          if (shipped != null) {
-            if (Number.isFinite(maxQty)) shipped = Math.min(shipped, maxQty);
-            shipped = Math.max(shipped, minAllowed);
-          }
-
-          return {
-            mtrListId: Number(r.key),
-            dateRequest: ex.shipmentRequestDate || null,
-            dateShipment: ex.shipmentDate || null,
-            format: ex.transportRequest ?? null,
-            transportNumber: ex.transportNumber || null,
-            transit: ex.recipientName || "",
-            dateM11: ex.m11Date || null,
-            numberM11: ex.m11Number || "",
-            shippedQty: shipped,
-            note: ex.note || "",
-          };
-        });
+      // Обычное сохранение: НЕ создаём волну — shippedQty остаётся равным prev
+      const items = buildItems({ commit: false });
 
       await apiApplications.saveAppendix3({
         zapiskaId: Number(zapiskaId),
@@ -1326,12 +1472,13 @@ export default function Application3Create() {
 
       message.success("Приложение № 3 сохранено.");
       setDirty(false);
-      // после сохранения обновим «базово отгружено», чтобы ограничения были актуальны
-      const fresh = {};
-      items.forEach((it) => {
-        if (typeof it.shippedQty === "number") fresh[it.mtrListId] = it.shippedQty;
-      });
-      setBaseShipped((prev) => ({ ...prev, ...fresh }));
+
+      // Перезагрузим appRowsRaw (для истории/показа текущих значений)
+      try {
+        const appRes = await apiApplications.getAppendix3ByZapiska(zapiskaId);
+        const savedRows = appRes?.data?.rows || [];
+        setAppRowsRaw(savedRows);
+      } catch {}
     } catch (e) {
       console.error(e);
       message.error("Не удалось сохранить Приложение № 3");
@@ -1340,17 +1487,77 @@ export default function Application3Create() {
     }
   };
 
-  const totalShipped = useMemo(
-    () =>
-      datasetWithExtras.reduce((s, r) => {
-        const n =
-          typeof r.__extras?.shippedQty === "number"
-            ? r.__extras.shippedQty
-            : 0;
-        return s + (Number.isFinite(n) ? n : 0);
-      }, 0),
-    [datasetWithExtras]
-  );
+  const hasAnyToSend = useMemo(() => {
+    return mtrRows.some((r) => {
+      const prev = Number(baseShipped[r.key] ?? 0);
+      const wave =
+        typeof rowExtras[r.key]?.shippedQty === "number"
+          ? rowExtras[r.key].shippedQty
+          : 0;
+      return prev + wave > 0;
+    });
+  }, [mtrRows, baseShipped, rowExtras]);
+
+  const doSend = async () => {
+    try {
+      setUiLocked(true);
+      setSending(true);
+
+      // 1) Сначала сохраним без фиксации волн (чтобы не потерять доп. поля)
+      if (dirty && !app3SendLock) {
+        await handleSave();
+      }
+
+      // 2) Теперь зафиксируем ВОЛНУ (prev + wave) и обнулим "эту волну" в UI
+      const commitItems = buildItems({ commit: true });
+      await apiApplications.saveAppendix3({
+        zapiskaId: Number(zapiskaId),
+        userId: user?.id,
+        items: commitItems,
+      });
+
+      // обновим «ранее фикс.» и обнулим «эту волну»
+      const fresh = {};
+      const zeroWave = {};
+      commitItems.forEach((it) => {
+        if (typeof it.shippedQty === "number") {
+          fresh[it.mtrListId] = it.shippedQty;
+          zeroWave[it.mtrListId] = {
+            ...(rowExtras[it.mtrListId] || defaultsPerRow),
+            shippedQty: null,
+          };
+        }
+      });
+      setBaseShipped((prev) => ({ ...prev, ...fresh }));
+      setRowExtras((prev) => ({ ...prev, ...zeroWave }));
+
+      // обновим appRowsRaw (для истории и текущего состояния)
+      try {
+        const appRes = await apiApplications.getAppendix3ByZapiska(zapiskaId);
+        const savedRows = appRes?.data?.rows || [];
+        setAppRowsRaw(savedRows);
+      } catch {}
+
+      // 3) И только потом — отправка (смена статусов/создание заявки)
+      const resp = await ApiZapiski.sendToSent50(zapiskaId);
+      const newStatus = resp?.data?.status ?? resp?.status ?? 60;
+      setApp3Status(newStatus);
+      setApp3SendLock(true);
+      setZapiska((prev) => (prev ? { ...prev, status: newStatus } : prev));
+      setDirty(false);
+      message.success(
+        newStatus === 50
+          ? "Отправлено полностью. Заявка создана."
+          : "Отправлено частично. Создана новая заявка."
+      );
+    } catch (e) {
+      console.error(e);
+      message.error("Не удалось отправить. Попробуйте позже.");
+      setUiLocked(false);
+    } finally {
+      setSending(false);
+    }
+  };
 
   const confirmAndSend = async () => {
     const invalidKeys = mtrRows
@@ -1366,8 +1573,10 @@ export default function Application3Create() {
       message.error("Неизвестна служебная записка.");
       return;
     }
-    if (totalShipped <= 0) {
-      message.warning("Нет отгружаемых позиций. Укажите количество.");
+    if (!hasAnyToSend) {
+      message.warning(
+        "Нет отгружаемых позиций. Укажите количество хотя бы по одной строке."
+      );
       return;
     }
     setConfirmSendOpen(true);
@@ -1433,7 +1642,11 @@ export default function Application3Create() {
       </div>
 
       <div className="app3-container">
-        <Card loading={loading || saving} bordered={false} className="app3-card">
+        <Card
+          loading={loading}
+          bordered={false}
+          className="app3-card"
+        >
           <Title level={4} style={{ margin: "0 0 8px" }}>
             Приложение № 3 {app3Id ? `#${app3Id}` : ""} по служебной записке{" "}
             {zapiskaId ? `#${zapiskaId}` : "—"}
@@ -1476,7 +1689,11 @@ export default function Application3Create() {
                 <b>Необходимо отправить:</b>{" "}
                 {Object.keys(totalsByCategory).length ? (
                   Object.entries(totalsByCategory).map(([cat, v]) => (
-                    <Tag key={`p-${cat}`} color="blue" style={{ marginBottom: 6 }}>
+                    <Tag
+                      key={`p-${cat}`}
+                      color="blue"
+                      style={{ marginBottom: 6 }}
+                    >
                       {catName.get(cat) || cat}:{" "}
                       {Number(v.planned).toLocaleString("ru-RU")}{" "}
                       {String(v.unit || "").toUpperCase()}
@@ -1490,7 +1707,11 @@ export default function Application3Create() {
                 <b>Отправлено:</b>{" "}
                 {Object.keys(totalsByCategory).length ? (
                   Object.entries(totalsByCategory).map(([cat, v]) => (
-                    <Tag key={`s-${cat}`} color="green" style={{ marginBottom: 6 }}>
+                    <Tag
+                      key={`s-${cat}`}
+                      color="green"
+                      style={{ marginBottom: 6 }}
+                    >
                       {catName.get(cat) || cat}:{" "}
                       {Number(v.shipped).toLocaleString("ru-RU")}{" "}
                       {String(v.unit || "").toUpperCase()}
@@ -1527,7 +1748,11 @@ export default function Application3Create() {
                     <>
                       {" "}
                       — <Text>Автор:</Text>{" "}
-                      {[zapiska.user.surname, zapiska.user.firstName, zapiska.user.lastName]
+                      {[
+                        zapiska.user.surname,
+                        zapiska.user.firstName,
+                        zapiska.user.lastName,
+                      ]
                         .filter(Boolean)
                         .join(" ")}
                     </>
@@ -1539,7 +1764,9 @@ export default function Application3Create() {
             </div>
             <div>
               <Text strong>Направление доставки:</Text>{" "}
-              {directions.length ? directions.map((d) => <Tag key={d}>{d}</Tag>) : "—"}
+              {directions.length
+                ? directions.map((d) => <Tag key={d}>{d}</Tag>)
+                : "—"}
             </div>
           </div>
 
@@ -1552,7 +1779,6 @@ export default function Application3Create() {
                 onChange={(v) => setViewMode(v)}
               />
 
-              {/* Только срочно — как было */}
               <Tag
                 color={urgentOnly ? "red" : "default"}
                 style={{ cursor: "pointer" }}
@@ -1561,7 +1787,6 @@ export default function Application3Create() {
                 {urgentOnly ? "Показать все" : "Только срочно"}
               </Tag>
 
-              {/* Остатки — ползунок */}
               <Space size={6} align="center">
                 <Text style={{ userSelect: "none" }}>Остатки</Text>
                 <Switch
@@ -1582,6 +1807,7 @@ export default function Application3Create() {
               />
             </Space>
 
+            {/* Массовые действия */}
             {viewMode === "Доп. поля" && !controlsDisabled && (
               <div className="app3-bulk">
                 <div className="app3-bulk-group">
@@ -1591,7 +1817,11 @@ export default function Application3Create() {
                     value={zayvkaDate ? dayjs(zayvkaDate) : null}
                     onChange={(d) => setZayvkaM11Date(d ? d.toDate() : null)}
                   />
-                  <Button size="small" className="btn-bulk" onClick={fillAllRequestDateToday}>
+                  <Button
+                    size="small"
+                    className="btn-bulk"
+                    onClick={fillAllRequestDateToday}
+                  >
                     Заявка (дата)
                   </Button>
 
@@ -1626,16 +1856,27 @@ export default function Application3Create() {
                     value={otgruzkaDate ? dayjs(otgruzkaDate) : null}
                     onChange={(d) => setOtgruzkaDate(d ? d.toDate() : null)}
                   />
-                  <Button size="small" className="btn-bulk" onClick={fillAllShipmentDateToday}>
+                  <Button
+                    size="small"
+                    className="btn-bulk"
+                    onClick={fillAllShipmentDateToday}
+                  >
                     Отгрузка (дата)
                   </Button>
-                  <Tooltip title="Отгружено = 'Объем поставки'">
-                    <Button size="small" className="btn-bulk" onClick={fillAllShippedToMax}>
-                      Отгружено = Объем
+                  <Tooltip title="Отгружено = Остаток (до плана)">
+                    <Button
+                      size="small"
+                      className="btn-bulk"
+                      onClick={fillAllShippedToMax}
+                    >
+                      Отгружено = Остаток
                     </Button>
                   </Tooltip>
                 </div>
-                <div className="app3-bulk-group" style={{ gap: 8, display: "flex", flexWrap: "wrap" }}>
+                <div
+                  className="app3-bulk-group"
+                  style={{ gap: 8, display: "flex", flexWrap: "wrap" }}
+                >
                   <Input
                     size="small"
                     placeholder="Получатель (общий)"
@@ -1643,7 +1884,11 @@ export default function Application3Create() {
                     onChange={(e) => setBulkRecipient(e.target.value)}
                     style={{ width: 260 }}
                   />
-                  <Button size="small" className="btn-bulk" onClick={setAllRecipient}>
+                  <Button
+                    size="small"
+                    className="btn-bulk"
+                    onClick={setAllRecipient}
+                  >
                     Получатель
                   </Button>
 
@@ -1653,7 +1898,11 @@ export default function Application3Create() {
                     value={bulkM11Date ? dayjs(bulkM11Date) : null}
                     onChange={(d) => setBulkM11Date(d ? d.toDate() : null)}
                   />
-                  <Button size="small" className="btn-bulk" onClick={setAllM11Date}>
+                  <Button
+                    size="small"
+                    className="btn-bulk"
+                    onClick={setAllM11Date}
+                  >
                     М11 (дата)
                   </Button>
 
@@ -1664,7 +1913,11 @@ export default function Application3Create() {
                     onChange={(e) => setBulkM11Number(e.target.value)}
                     style={{ width: 160 }}
                   />
-                  <Button size="small" className="btn-bulk" onClick={setAllM11Number}>
+                  <Button
+                    size="small"
+                    className="btn-bulk"
+                    onClick={setAllM11Number}
+                  >
                     Всем: М11 №
                   </Button>
                 </div>
@@ -1675,7 +1928,9 @@ export default function Application3Create() {
                     onClick={() => {
                       setRowExtras((prev) => {
                         const next = {};
-                        mtrRows.forEach((r) => (next[r.key] = { ...defaultsPerRow }));
+                        mtrRows.forEach(
+                          (r) => (next[r.key] = { ...defaultsPerRow })
+                        );
                         return next;
                       });
                     }}
@@ -1702,8 +1957,10 @@ export default function Application3Create() {
               pageSize: pagination.pageSize,
               showSizeChanger: true,
               pageSizeOptions: [10, 20, 50, 100],
-              onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
-              showTotal: (total, range) => `${range[0]}–${range[1]} из ${total}`,
+              onChange: (page, pageSize) =>
+                setPagination({ current: page, pageSize }),
+              showTotal: (total, range) =>
+                `${range[0]}–${range[1]} из ${total}`,
             }}
             scroll={{ x: "max-content", y: 420 }}
             onChange={(pag) => {
@@ -1711,9 +1968,11 @@ export default function Application3Create() {
             }}
             rowClassName={(rec) => {
               const ex = rowExtras[rec.key] || {};
-              const vol = parseQty(rec.supplyVolume);
-              const shipped = typeof ex.shippedQty === "number" ? ex.shippedQty : -Infinity;
-              const over = Number.isFinite(vol) && shipped > vol;
+              const plan = parseQty(rec.supplyVolume);
+              const prev = Number(baseShipped[rec.key] ?? 0);
+              const wave =
+                typeof ex.shippedQty === "number" ? ex.shippedQty : 0;
+              const over = Number.isFinite(plan) && prev + wave > plan;
               const readonly = !isRowEditable(rec);
               return over
                 ? "app3-row--over"
@@ -1726,7 +1985,9 @@ export default function Application3Create() {
           />
         </Card>
 
-        <div className="app3-footer">{directions[0] || "—"} © {new Date().getFullYear()}</div>
+        <div className="app3-footer">
+          {directions[0] || "—"} © {new Date().getFullYear()}
+        </div>
       </div>
 
       {/* Модалка отправки */}
@@ -1746,7 +2007,11 @@ export default function Application3Create() {
           >
             Да
           </Button>,
-          <Button key="cancel" className="btn-save" onClick={() => setConfirmSendOpen(false)}>
+          <Button
+            key="cancel"
+            className="btn-save"
+            onClick={() => setConfirmSendOpen(false)}
+          >
             Отмена
           </Button>,
           <Button key="no" danger onClick={() => setConfirmSendOpen(false)}>
@@ -1778,7 +2043,11 @@ export default function Application3Create() {
                 >
                   Да
                 </Button>,
-                <Button key="cancel" className="btn-save" onClick={() => setExitOpen(false)}>
+                <Button
+                  key="cancel"
+                  className="btn-save"
+                  onClick={() => setExitOpen(false)}
+                >
                   Отмена
                 </Button>,
                 <Button
@@ -1793,7 +2062,11 @@ export default function Application3Create() {
                 </Button>,
               ]
             : [
-                <Button key="yes" className="btn-exit" onClick={() => navigate("/application")}>
+                <Button
+                  key="yes"
+                  className="btn-exit"
+                  onClick={() => navigate("/application")}
+                >
                   Да
                 </Button>,
                 <Button key="no" onClick={() => setExitOpen(false)}>
@@ -1803,36 +2076,176 @@ export default function Application3Create() {
         }
         centered
       >
-        {needsSave ? "Сохранить изменения перед выходом?" : "Выйти со страницы?"}
+        {needsSave
+          ? "Сохранить изменения перед выходом?"
+          : "Выйти со страницы?"}
       </Modal>
 
-      {/* Модалка «выйти без сохранения» (если понадобится отдельно) */}
-      <Modal
-        open={confirmExitOpen}
-        title="Выйти без сохранения?"
-        onCancel={() => setConfirmExitOpen(false)}
-        footer={[
-          <Button
-            key="yes"
-            className="btn-send"
-            onClick={() => {
-              setConfirmExitOpen(false);
-              navigate("/application");
-            }}
-          >
-            Да
-          </Button>,
-          <Button key="cancel" className="btn-save" onClick={() => setConfirmExitOpen(false)}>
-            Отмена
-          </Button>,
-          <Button key="no" danger onClick={() => setConfirmExitOpen(false)}>
-            Нет
-          </Button>,
-        ]}
-        centered
+      {/* Drawer «История изменений строки» */}
+      <Drawer
+        width={720}
+        title={
+          historyOpenFor
+            ? `История — ${historyOpenFor.nameMTR || "позиция"} (MTR #${
+                historyOpenFor.key
+              })`
+            : "История"
+        }
+        open={!!historyOpenFor}
+        onClose={() => setHistoryOpenFor(null)}
       >
-        Все несохранённые изменения в строках будут потеряны.
-      </Modal>
+        {historyLoading ? (
+          <div style={{ padding: 32 }}>Загрузка…</div>
+        ) : (
+          <>
+            {/* Текущее состояние */}
+            {historyCurrentRow ? (
+              <Card
+                size="small"
+                style={{ marginBottom: 12 }}
+                title="Текущее состояние"
+              >
+                {(() => {
+                  const plan = parseQty(historyOpenFor?.supplyVolume);
+                  const currShipped = parseQty(historyCurrentRow?.discarded);
+                  // предыдущий кумулятив по истории (если есть)
+                  const prevCum =
+                    Array.isArray(historyItems) && historyItems.length
+                      ? parseQty(
+                          historyItems
+                            .slice()
+                            .sort(
+                              (a, b) =>
+                                dayjs(a.createdAt).valueOf() -
+                                dayjs(b.createdAt).valueOf()
+                            )
+                            .at(-1)?.snapshot?.discarded
+                        )
+                      : 0;
+                  const waveNow = Math.max(0, currShipped - prevCum);
+                  const currRem = Number.isFinite(plan)
+                    ? Math.max(0, plan - currShipped)
+                    : null;
+                  return (
+                    <Descriptions size="small" column={2} bordered>
+                      <Descriptions.Item label="Отгружено (итого)">
+                        {fmtNum(currShipped)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="В этой волне">
+                        +{fmtNum(waveNow)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Остаток">
+                        {fmtNum(currRem)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Тип транспорта">
+                        {historyCurrentRow?.format || "—"}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Номер конт./авто">
+                        {historyCurrentRow?.transportNumber || "—"}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Заявка (дата)">
+                        {fmtDateOnly(historyCurrentRow?.dateRequest)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Отгрузка (дата)">
+                        {fmtDateOnly(historyCurrentRow?.dateShipment)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="М11 №">
+                        {historyCurrentRow?.numberM11 || "—"}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="М11 дата">
+                        {fmtDateOnly(historyCurrentRow?.dateM11)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Получатель" span={2}>
+                        {historyCurrentRow?.transit || "—"}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Примечание" span={2}>
+                        {historyCurrentRow?.addNote || "—"}
+                      </Descriptions.Item>
+                    </Descriptions>
+                  );
+                })()}
+              </Card>
+            ) : null}
+
+            {/* История изменений (снимки ДО изменений) */}
+            {Array.isArray(historyItems) && historyItems.length ? (
+              (() => {
+                const asc = historyItems
+                  .slice()
+                  .sort(
+                    (a, b) =>
+                      dayjs(a.createdAt).valueOf() -
+                      dayjs(b.createdAt).valueOf()
+                  );
+
+                let prev = 0;
+                const enriched = asc
+                  .map((h) => {
+                    const cum = parseQty(h?.snapshot?.discarded);
+                    const wave = Math.max(0, cum - prev);
+                    prev = Math.max(prev, cum);
+                    return { h, cum, wave };
+                  })
+                  .reverse();
+
+                return enriched.map(({ h, cum, wave }) => {
+                  const plan = parseQty(historyOpenFor?.supplyVolume);
+                  const snap = h?.snapshot || {};
+                  const snapRem = Number.isFinite(plan)
+                    ? Math.max(0, plan - cum)
+                    : null;
+                  return (
+                    <Card key={h.id} size="small" style={{ marginBottom: 12 }}>
+                      <Descriptions size="small" column={2} bordered>
+                        <Descriptions.Item label="Когда" span={2}>
+                          {h.createdAt
+                            ? new Date(h.createdAt).toLocaleString("ru-RU")
+                            : "—"}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Отгружено (на момент)">
+                          {fmtNum(cum)}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="В этой волне">
+                          +{fmtNum(wave)}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Остаток">
+                          {fmtNum(snapRem)}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Тип транспорта">
+                          {snap.format || "—"}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Номер конт./авто">
+                          {snap.transportNumber || "—"}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Заявка (дата)">
+                          {fmtDateOnly(snap.dateRequest)}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Отгрузка (дата)">
+                          {fmtDateOnly(snap.dateShipment)}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="М11 №">
+                          {snap.numberM11 || "—"}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="М11 дата">
+                          {fmtDateOnly(snap.dateM11)}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Получатель" span={2}>
+                          {snap.transit || "—"}
+                        </Descriptions.Item>
+                        <Descriptions.Item label="Примечание" span={2}>
+                          {snap.addNote || "—"}
+                        </Descriptions.Item>
+                      </Descriptions>
+                    </Card>
+                  );
+                });
+              })()
+            ) : (
+              <Empty description="Истории изменений пока нет" />
+            )}
+          </>
+        )}
+      </Drawer>
     </ConfigProvider>
   );
 }
