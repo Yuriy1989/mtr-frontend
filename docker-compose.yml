@@ -1,5 +1,3 @@
-version: "3.9"
-
 name: mtr-stack
 
 services:
@@ -17,22 +15,26 @@ services:
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USERNAME:-admin} -d mtr_project"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${DATABASE_USERNAME:-admin} -d mtr_project",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
 
   backend:
     build:
-      context: ../mtr-backend
-      dockerfile: docker/backend.Dockerfile
+      # контекст — родительская папка, содержащая и mtr, и mtr-backend
+      context: ..
+      # Dockerfile — лежит в репо фронта
+      dockerfile: mtr/docker/backend.Dockerfile
     container_name: mtr_backend
     env_file:
       - ../mtr-backend/.env
-    # Если у тебя backend поднимается с HTTPS и читает certs из ./certs
     volumes:
       - ../mtr-backend/certs:/app/certs:ro
-    # Без depends_on чтобы работать и с внешней БД, и с профилем localdb
     ports:
       - "3001:3001"
 
@@ -52,5 +54,4 @@ services:
       - "8443:443"
     depends_on:
       - backend
-
 # хранилища данных на хосте — уже примонтированы через volumes выше
