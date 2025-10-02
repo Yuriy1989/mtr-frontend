@@ -1,12 +1,5 @@
 import { api as auth } from "../utils/ApiAuth";
 
-// Ожидаемый формат:
-// GET  /notifications/unread-count        -> { count: number }
-// GET  /notifications?limit=20&offset=0   -> { items: Notification[], total: number }
-// POST /notifications/:id/read            -> 204
-// POST /notifications/read-all            -> 204
-// Notification: { id, title, body, createdAt, isRead, type }
-
 class ApiNotifications {
   unreadCount() {
     return auth._request(`/notifications/unread-count`, { method: "GET" });

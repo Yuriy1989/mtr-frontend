@@ -11,7 +11,6 @@ import {
   ApartmentOutlined,
   ContainerOutlined,
   EnvironmentOutlined,
-  AppstoreOutlined,
   DatabaseOutlined,
   FormOutlined,
   BookOutlined,
@@ -100,18 +99,6 @@ export const menuLevel_2_Directories = [
     url: "/filials",
     rolesRequired: [100],
     icon: ClusterOutlined,
-  },
-  {
-    name: "Объекты",
-    url: "/activities",
-    rolesRequired: [100],
-    icon: AppstoreOutlined,
-  },
-  {
-    name: "Режимы доставки",
-    url: "/deliveries",
-    rolesRequired: [100],
-    icon: CarOutlined,
   },
   {
     name: "Единицы изменения",

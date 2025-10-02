@@ -13,8 +13,6 @@ import Filials from "../../pages/filials";
 import Storages from "../../pages/storages";
 import Regions from "../../pages/regions";
 import Dimensions from "../../pages/dimensions";
-import Deliveries from "../../pages/deliveries";
-import Activities from "../../pages/activities";
 import Login from "../../pages/login";
 import Application from "../../pages/application";
 import LayoutMain from "../../components/layout/layout";
@@ -126,7 +124,7 @@ function App() {
             <Route
               path="/lastmile/registry/:appId"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute rolesRequired={[100, 30]}>
                   <LastmileRegistryDetail />
                 </ProtectedRoute>
               }
@@ -147,26 +145,98 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route path="departments" element={<Departments />} />
-            <Route path="filials" element={<Filials />} />
-            <Route path="storages" element={<Storages />} />
-            <Route path="regions" element={<Regions />} />
-            <Route path="deliveries" element={<Deliveries />} />
-            <Route path="dimensions" element={<Dimensions />} />
-            <Route path="activities" element={<Activities />} />
-            <Route path="zapiska" element={<Zapiska />} />
-            <Route path="showApplications" element={<ShowApplications />} />
-            <Route path="application" element={<Application />} />
-            <Route path="importVL06" element={<ImportVL06 />} />
-            <Route path="transport-requests" element={<TransportRequests />} />
+            <Route
+              path="departments"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Departments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="filials"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Filials />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="storages"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Storages />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="regions"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Regions />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="dimensions"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Dimensions />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="zapiska"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Zapiska />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="showApplications"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <ShowApplications />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="application"
+              element={
+                <ProtectedRoute rolesRequired={[100, 30]}>
+                  <Application />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="importVL06"
+              element={
+                <ProtectedRoute rolesRequired={[100, 11]}>
+                  <ImportVL06 />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="transport-requests"
+              element={
+                <ProtectedRoute rolesRequired={[100, 50]}>
+                  <TransportRequests />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="transport-requests/registry"
-              element={<TransportRegistry />}
+              element={
+                <ProtectedRoute rolesRequired={[100, 50]}>
+                  <TransportRegistry />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="settings/journal"
               element={
-                <ProtectedRoute rolesRequired={[101]}>
+                <ProtectedRoute rolesRequired={[101, 100, 40]}>
                   <Journal />
                 </ProtectedRoute>
               }
@@ -174,7 +244,7 @@ function App() {
             <Route
               path="reports/app3"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute rolesRequired={[100, 50, 40]}>
                   <ReportsApp3 />
                 </ProtectedRoute>
               }
@@ -182,7 +252,7 @@ function App() {
             <Route
               path="reports/app3-summary"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute rolesRequired={[100, 50, 40]}>
                   <ReportsApp3Summary />
                 </ProtectedRoute>
               }
@@ -192,7 +262,7 @@ function App() {
           <Route
             path="/application/app3/new/:id"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute rolesRequired={[100, 20]}>
                 <Application3Create />
               </ProtectedRoute>
             }
@@ -200,7 +270,7 @@ function App() {
           <Route
             path="/createZapiskaFromImport"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute rolesRequired={[100, 11]}>
                 <CreateZapiskaFromImport />
               </ProtectedRoute>
             }
@@ -208,7 +278,7 @@ function App() {
           <Route
             path="/editZapiskaFromImport/:idZapiska"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute rolesRequired={[100, 11]}>
                 <EditZapiskaFromImport />
               </ProtectedRoute>
             }

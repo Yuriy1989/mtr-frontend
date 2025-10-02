@@ -93,11 +93,9 @@ const Users = () => {
       title: "Операции",
       dataIndex: "operation",
       render: (_, record) => {
-        // const editable = isEditing(record);
         return (
           <>
             <Typography.Link
-              // disabled={editingKey !== ""}
               onClick={() => edit(record)}
             >
               Редактировать
@@ -108,7 +106,6 @@ const Users = () => {
               onConfirm={() => handleDelete(record.key)}
             >
               <Typography.Link
-              // disabled={editingKey !== ""}
               >
                 Удалить
               </Typography.Link>

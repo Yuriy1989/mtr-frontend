@@ -32,7 +32,6 @@ const ImportVL06 = () => {
     setUploading(true);
     setProgress(0);
     try {
-      // ⚠️ createMTRFromImportVL06 уже преобразует поля и бьёт на чанки
       const res = await apiImportVL06.createMTRFromImportVL06(tableData, {
         chunkSize: 200,
         onProgress: ({ done, total }) => setProgress(Math.round((done / total) * 100)),

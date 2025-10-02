@@ -17,7 +17,6 @@ export const handleExportToExcel = async (tableData) => {
       "Определние срочности осуществляемой перевозки(срочная / плановая)",
     address: "Структурное подразделение Получатель",
     theBasisForOrdering: "Основание для разнарядки",
-    // ★ БЫЛО: theNameOfTheRepairObject
     repairObjectName: "Наименование объекта ремонта",
     supply: "Особые отметки. № Требования-Накладной для конечного Получателя",
     note: "Примечание",
@@ -94,7 +93,7 @@ export const handleExportToExcel = async (tableData) => {
     }
   });
 
-  // Шапка/тексты (как было)
+  // Шапка/тексты
   worksheet.getRow(1).getCell(12).value =
     "ВРИО начальника базы по хранению и реализации МТР";
   worksheet.getRow(1).getCell(12).font = { name: "PT Astra Serif", bold: true, size: 14 };

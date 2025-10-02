@@ -55,7 +55,7 @@ export default function ReportsApp3() {
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState([]);
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all"); // 'all' | 'z-XX' | 'a-XX'
+  const [statusFilter, setStatusFilter] = useState("all");
   const [view, setView] = useState("Компактно");
 
   const refresh = async () => {

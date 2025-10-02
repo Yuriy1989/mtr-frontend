@@ -19,7 +19,7 @@ export default async function exportApp3SummaryExcel(rows = [], opts = {}) {
   ws.addRow([`Сводная по Приложениям №3`, dayjs().format("DD.MM.YYYY HH:mm")]);
   ws.addRow([]);
 
-  // Заголовки — тех.колонки + те же, что в exportApp3Excel
+  // Заголовки
   const headers = [
     "№",
     "Приложение №3",

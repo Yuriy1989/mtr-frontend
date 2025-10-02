@@ -81,9 +81,9 @@ export default function TransportRequests() {
   const [rows, setRows] = useState([]);
   const [regions, setRegions] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [dimensions, setDimensions] = useState([]); // NEW
-  const [catList, setCatList] = useState([]); // NEW
-  const [catStats, setCatStats] = useState(() => new Map()); // NEW: trId -> { planned: [{label, total, unit}], shipped: [...] }
+  const [dimensions, setDimensions] = useState([]);
+  const [catList, setCatList] = useState([]);
+  const [catStats, setCatStats] = useState(() => new Map());
   const navigate = useNavigate();
 
   const load = async () => {

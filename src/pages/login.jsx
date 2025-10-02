@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 const { Title } = Typography;
 
 const Login = () => {
-  const { message } = App.useApp();            // ✅ берем message из контекста
+  const { message } = App.useApp();
   const dispatch = useDispatch();
   const navigate = useNavigate();
 

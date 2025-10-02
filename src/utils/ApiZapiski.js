@@ -26,7 +26,6 @@ class ApiZapiski {
   }
 
   getAllZapiski(params) {
-    // params?: { from?: string; to?: string }
     const qs = new URLSearchParams();
     if (params?.from) qs.set("from", params.from);
     if (params?.to) qs.set("to", params.to);

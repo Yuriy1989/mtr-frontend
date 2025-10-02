@@ -9,7 +9,6 @@ export default async function exportApp3Excel(rows = [], opts = {}) {
   const ws = wb.addWorksheet("Приложение №3");
 
   const fmtDate = (iso) => (iso ? dayjs(iso).format("DD.MM.YYYY") : "");
-  const fmtDateTime = (iso) => (iso ? dayjs(iso).format("DD.MM.YYYY HH:mm") : "");
   const parseQty = (v) => {
     if (v == null || v === "") return 0;
     const n = Number(String(v).replace(/\s/g, "").replace(",", "."));
@@ -18,7 +17,7 @@ export default async function exportApp3Excel(rows = [], opts = {}) {
   const labelTransport = (type) =>
     type === "container" ? "Контейнер" : type === "auto" ? "Авто" : "";
 
-  // Шапка (мета)
+  // Шапка
   ws.addRow([`Приложение №3`, meta.app3Id ? `ID ${meta.app3Id}` : ""]);
   ws.addRow([`Служебная записка`, meta.zapiskaId ? `№ ${meta.zapiskaId}` : ""]);
   ws.addRow([`Дата выгрузки`, dayjs().format("DD.MM.YYYY HH:mm")]);
@@ -29,7 +28,6 @@ export default async function exportApp3Excel(rows = [], opts = {}) {
     "№","Срочный","Название","Имя получателя материала","Поставка","Завод","Склад",
     "Д/Отпуска материала","Материал","Партия","Базовая ЕИ","Объем поставки (план)",
     "Объект ремонта","Примечание (служ.)",
-    // O..Y — по волнам
     "Заявка (дата)","Груз сформирован (тип/номер)","Отгрузка (дата)","Получатель",
     "М11 дата","М11 №","Отгружено ранее","Отгружено (волна)","Итого отгружено",
     "Остаток","Примечание",
@@ -42,15 +40,6 @@ export default async function exportApp3Excel(rows = [], opts = {}) {
   ws.columns = widths.map((w) => ({ width: w }));
 
   // ===== helper: волны из истории + текущая волна =====
-  /**
-   * История в БД хранит Снимок "до изменения".
-   * Чтобы получить волны:
-   *   s[i] = cum "до изменения" (из snapshot[i].discarded), i ↑ по времени
-   *   L = текущее cum (из __lastSaved.discarded)
-   *   Тогда волна i = (s[i+1] - s[i]) с метаданными из snapshot[i+1] (т.к. это состояние ПОСЛЕ изменения i),
-   *   Последняя волна = (L - s[last]) с метаданными из текущей строки (__lastSaved).
-   * Плюс добавляем НЕЗАКРЕПЛЕННУЮ текущую волну из __extras.shippedQty (если > 0).
-   */
   const buildWaves = (rec) => {
     const plan = parseQty(rec.supplyVolume);
     const hist = Array.isArray(rec.__history) ? rec.__history.slice() : [];

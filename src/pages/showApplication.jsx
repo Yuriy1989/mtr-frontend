@@ -26,7 +26,7 @@ import { api as apiApp } from "../utils/ApiApplications";
 import { api as apiRegions } from "../utils/ApiDirectories";
 import { api as apiApplications } from "../utils/ApiApplications";
 import { api as apiMtrList } from "../utils/ApiMtrList";
-import { api as apiDirectories } from "../utils/ApiDirectories"; // NEW: справочники для итогов по категориям
+import { api as apiDirectories } from "../utils/ApiDirectories";
 import exportApp3Excel from "../utils/export/exportApp3Excel";
 import { STATUS_FOR_APP3, normalizeStatus } from "../constants/status";
 import { ROLE_IDS } from "../constants/rules";
@@ -61,16 +61,16 @@ export default function ShowApplications() {
   const [deleteRecord, setDeleteRecord] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // NEW: диапазон по умолчанию — последние 7 дней
+  // диапазон по умолчанию — последние 7 дней
   const [dateRange, setDateRange] = useState([
     dayjs().subtract(6, "day").startOf("day"),
     dayjs().endOf("day"),
   ]);
 
-  // NEW: фильтр по статусу (кликабельные счётчики в футере)
+  // фильтр по статусу (кликабельные счётчики в футере)
   const [statusFilter, setStatusFilter] = useState(null); // number | null
 
-  // NEW: справочники для итогов по категориям в Excel
+  // справочники для итогов по категориям в Excel
   const [dimensions, setDimensions] = useState([]);
   const [catList, setCatList] = useState([]);
 
@@ -85,7 +85,10 @@ export default function ShowApplications() {
       const [start, end] = Array.isArray(range) ? range : [null, null];
       const params =
         start && end
-          ? { start: start.startOf("day").toISOString(), end: end.endOf("day").toISOString() }
+          ? {
+              start: start.startOf("day").toISOString(),
+              end: end.endOf("day").toISOString(),
+            }
           : {};
 
       const [apps, regs] = await Promise.all([
@@ -141,6 +144,9 @@ export default function ShowApplications() {
               }
             : null,
           waves,
+
+          // ← принимаем новое поле
+          lastmile: x.lastmile || { hasRejected: false, reasons: [] },
         };
       });
 
@@ -158,7 +164,6 @@ export default function ShowApplications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // NEW: подтягиваем справочники ЕИ один раз
   useEffect(() => {
     (async () => {
       try {
@@ -198,7 +203,9 @@ export default function ShowApplications() {
   const handleDeleteApp3 = async (appId, appStatus) => {
     if (!appId) return antdMsg.warning("Не найден ID Приложения №3");
     if (normalizeStatus(appStatus) >= 50)
-      return antdMsg.warning("Нельзя удалять отправленные приложения (статус ≥ 50).");
+      return antdMsg.warning(
+        "Нельзя удалять отправленные приложения (статус ≥ 50)."
+      );
 
     setDeleteRecord({ appId, appStatus });
     setDeleteOpen(true);
@@ -221,7 +228,9 @@ export default function ShowApplications() {
         if (typeof v === "number") return v !== 0;
         if (typeof v === "string") {
           const s = v.trim().toLowerCase();
-          return s !== "" && s !== "0" && s !== "false" && s !== "нет" && s !== "no";
+          return (
+            s !== "" && s !== "0" && s !== "false" && s !== "нет" && s !== "no"
+          );
         }
         return false;
       };
@@ -242,7 +251,6 @@ export default function ShowApplications() {
           supplyVolume: v.supplyVolume,
           created: v.created,
           urgent: toBool(row?.express),
-          // NEW: добавили служебные колонки, чтобы ушли в Excel
           repairObjectName: row?.repairObjectName ?? null,
           note: row?.note ?? null,
         };
@@ -282,7 +290,11 @@ export default function ShowApplications() {
           recipientName: r2?.transit || "",
           m11Date: r2?.dateM11 || null,
           m11Number: r2?.numberM11 || "",
-          shippedQty: Number.isFinite(shipped) ? shipped : shipped === 0 ? 0 : null,
+          shippedQty: Number.isFinite(shipped)
+            ? shipped
+            : shipped === 0
+            ? 0
+            : null,
           note: r2?.addNote || "",
         };
       }
@@ -295,8 +307,8 @@ export default function ShowApplications() {
       await exportApp3Excel(datasetWithExtras, {
         filename: `Приложение_3_${zapiskaId}.xlsx`,
         meta: { zapiskaId, app3Id },
-        dims: dimensions,     // NEW
-        cats: catList,        // NEW
+        dims: dimensions,
+        cats: catList,
       });
 
       antdMsg.success("Экспортировано в Excel");
@@ -347,20 +359,50 @@ export default function ShowApplications() {
     {
       title: "Заявка на транспорт",
       key: "transport",
-      width: 260,
+      width: 300,
       render: (_, r) => {
         const st = r.transport?.status;
         const text = st ? TR_STATUS[st] || st : "—";
         const color = trStatusColor(st);
+
+        const lmHasRejected = r.lastmile?.hasRejected;
+        const lmReasons = Array.isArray(r.lastmile?.reasons)
+          ? r.lastmile.reasons
+          : [];
+        const lmTooltip =
+          lmReasons.length > 1 ? (
+            <div style={{ maxWidth: 420, whiteSpace: "pre-wrap" }}>
+              {lmReasons.map((t, i) => (
+                <div key={i} style={{ marginBottom: 4 }}>
+                  • {t}
+                </div>
+              ))}
+            </div>
+          ) : (
+            lmReasons[0] || ""
+          );
+
         return (
           <Space size={6} wrap>
             <Tag color={color}>{text}</Tag>
-            {r.transport?.wave != null && <Tag>Итерация #{r.transport.wave}</Tag>}
+            {r.transport?.wave != null && (
+              <Tag>Итерация #{r.transport.wave}</Tag>
+            )}
+
+            {/* Причина отказа по самой заявке на транспорт (старое поле) */}
             {r.transport?.status === 30 && r.transport?.reason ? (
               <Tooltip title={r.transport.reason}>
-                <Tag color="red-inverse">Причина</Tag>
+                <Tag color="red-inverse">Причина (заявка)</Tag>
               </Tooltip>
             ) : null}
+
+            {/* Новое: причины отказа на последней миле */}
+            {lmHasRejected ? (
+              <Tooltip title={lmTooltip}>
+                <Tag color="volcano-inverse">Последняя миля</Tag>
+              </Tooltip>
+            ) : null}
+
             {r.waves > 1 && <Tag color="blue">Всего заявок: {r.waves}</Tag>}
           </Space>
         );
@@ -483,7 +525,6 @@ export default function ShowApplications() {
     return map;
   }, [rows]);
 
-  // NEW: применяем фильтр по статусу к источнику данных таблицы
   const dataFiltered = useMemo(() => {
     if (statusFilter == null) return rows;
     return rows.filter((r) => r.appStatus === Number(statusFilter));
@@ -510,7 +551,14 @@ export default function ShowApplications() {
       </Divider>
 
       {/* NEW: панель периода */}
-      <div style={{ display: "flex", gap: 8, alignItems: "center", margin: "0 0 8px 8px" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: 8,
+          alignItems: "center",
+          margin: "0 0 8px 8px",
+        }}
+      >
         <RangePicker
           size="small"
           format="DD.MM.YYYY"
@@ -529,7 +577,10 @@ export default function ShowApplications() {
         <Button
           size="small"
           onClick={() => {
-            const def = [dayjs().subtract(6, "day").startOf("day"), dayjs().endOf("day")];
+            const def = [
+              dayjs().subtract(6, "day").startOf("day"),
+              dayjs().endOf("day"),
+            ];
             setDateRange(def);
             load(def);
           }}
@@ -578,12 +629,24 @@ export default function ShowApplications() {
                 return (
                   <span
                     key={code}
-                    style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 6,
+                      cursor: "pointer",
+                    }}
                     onClick={() => setStatusFilter(active ? null : c)}
-                    title={active ? "Сбросить фильтр" : "Фильтровать по статусу"}
+                    title={
+                      active ? "Сбросить фильтр" : "Фильтровать по статусу"
+                    }
                   >
                     <StatusTag code={c} type="app3" />
-                    <Tag color={active ? "blue" : "default"} style={{ padding: "0 8px" }}>{count}</Tag>
+                    <Tag
+                      color={active ? "blue" : "default"}
+                      style={{ padding: "0 8px" }}
+                    >
+                      {count}
+                    </Tag>
                   </span>
                 );
               })}

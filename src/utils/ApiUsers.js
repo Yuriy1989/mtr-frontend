@@ -34,9 +34,7 @@ class ApiUser {
     return auth._request(`/users`, { method: "DELETE", body: JSON.stringify({ id: data[0].id }) });
   }
 
-  // старый loginRequest можно не трогать, основной логин через ApiAuth.login
   async getUser(accessToken) {
-    // если где-то используется — лучше заменить на ApiAuth.getMe()
     return auth._request(`/auth/user`, { method: "GET" });
   }
 

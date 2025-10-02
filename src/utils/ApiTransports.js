@@ -4,7 +4,7 @@ import { api as auth } from "./ApiAuth";
 
 class ApiTransports {
   constructor({ baseUrl }) {
-    this._baseUrl = baseUrl; // не обязателен, путь даём через auth._request
+    this._baseUrl = baseUrl;
   }
 
   // GET /transports?status=10
@@ -42,15 +42,12 @@ class ApiTransports {
     });
   }
 
-  // Дополнительно: операции напрямую по приложению (есть в контроллере)
-  // PATCH /transports/approve/app/:applicationId
   approveForApplication(applicationId) {
     return auth._request(`/transports/approve/app/${applicationId}`, {
       method: "PATCH",
     });
   }
 
-  // PATCH /transports/reject/app/:applicationId  { reason? }
   rejectForApplication(applicationId, reason) {
     return auth._request(`/transports/reject/app/${applicationId}`, {
       method: "PATCH",

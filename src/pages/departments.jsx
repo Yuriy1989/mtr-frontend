@@ -39,12 +39,6 @@ const Departments = () => {
     console.error("Failed", errorInfo);
   };
 
-  // запрос к бекенду для добавления нового отдела
-  // const onFinish = useCallback((values) => {
-  //   api.createDepartment(values).then((res) => {
-  //     getDepartments();
-  //   });
-  // }, []);
   const onFinish = useCallback(
     (values) => {
       api
@@ -71,15 +65,6 @@ const Departments = () => {
     setEditingKey(record.key);
   };
 
-  // убираем удаленную строку и делаем запрос к бекенду для удаления выбранной строки
-  // const handleDelete = (key) => {
-  //   const newData = dataDepartments.filter((item) => item.key !== key);
-  //   const deleteData = dataDepartments.filter((item) => item.key === key);
-  //   setDataDepartments(newData);
-  //   api.deleteDepartment(deleteData).then((res) => {
-  //     getDepartments();
-  //   });
-  // };
   const handleDelete = async (key) => {
     const row = dataDepartments.find((item) => item.key === key);
     if (!row) return;
@@ -111,30 +96,6 @@ const Departments = () => {
     setEditingKey("");
   };
 
-  // сохраняем новые данные в таблицу и делаем запрос на бекенд для внесения изменений в БД
-  // const save = async (key) => {
-  //   try {
-  //     const row = await form.validateFields();
-  //     const newData = [...dataDepartments];
-  //     const index = newData.findIndex((item) => key === item.key);
-  //     if (index > -1) {
-  //       const item = newData[index];
-  //       newData.splice(index, 1, {
-  //         ...item,
-  //         ...row,
-  //       });
-  //       setDataDepartments(newData);
-  //       setEditingKey("");
-  //       api.patchDepartment(newData[index]);
-  //     } else {
-  //       newData.push(row);
-  //       setDataDepartments(newData);
-  //       setEditingKey("");
-  //     }
-  //   } catch (errInfo) {
-  //     console.log("Validate Failed:", errInfo);
-  //   }
-  // };
   const save = async (key) => {
     try {
       const row = await form.validateFields();
@@ -238,28 +199,6 @@ const Departments = () => {
       }),
     };
   });
-
-  // запрос на бекенд для выгрузки всех отделов из БД
-  // const getDepartments = () => {
-  //   api.getDepartmentsAll()
-  //     .then(res => {
-  //       const formattedDepartments = res.map((item, n) => {
-  //         return {
-  //           id: item.id,
-  //           name: item.nameDepartment,
-  //           numberDepartment: item.numberDepartment,
-  //           number: n+1,
-  //           key: `${uuidv4()}`,
-  //         }
-  //       })
-  //       setDataDepartments(formattedDepartments);
-  //     })
-  //     .catch((err) => console.log(err));
-  // }
-
-  // useEffect(() => {
-  //   getDepartments();
-  // }, [])
 
   useEffect(() => {
     getDepartments();

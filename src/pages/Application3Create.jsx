@@ -215,7 +215,6 @@ export default function Application3Create() {
     app3SendLock,
   ]);
 
-  // ⛔ Больше не блокируем форму на время saving
   const controlsDisabled =
     readOnly || sending || uiLocked || app3SendLock;
 
