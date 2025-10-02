@@ -101,6 +101,7 @@ HAVE_CERTS=${HAVE_CERTS:-N}
 ensure_mkcert() {
   if command -v mkcert >/dev/null 2>&1; then return; fi
   echo "🔧 Устанавливаю mkcert..."
+
   UNAME="$(uname -s)"
   if [[ "$UNAME" == "Darwin" ]]; then
     if ! command -v brew >/dev/null 2>&1; then
@@ -108,34 +109,41 @@ ensure_mkcert() {
       exit 1
     fi
     brew install mkcert nss
-  elif [[ "$UNAME" == "Linux" ]]; then
-    if command -v apt-get >/dev/null 2>&1; then
-      sudo apt-get update
-      sudo apt-get install -y libnss3-tools curl
-      # установка бинарника mkcert
-      MKCERT_URL=$(curl -s https://api.github.com/repos/FiloSottile/mkcert/releases/latest | grep browser_download_url | grep linux-amd64 | cut -d '"' -f 4 | head -n1)
-      curl -L "$MKCERT_URL" -o mkcert
-      chmod +x mkcert
-      sudo mv mkcert /usr/local/bin/mkcert
-    elif command -v dnf >/dev/null 2>&1; then
-      sudo dnf install -y nss-tools
-      curl -L "https://github.com/FiloSottile/mkcert/releases/latest/download/mkcert-linux-amd64" -o mkcert
-      chmod +x mkcert && sudo mv mkcert /usr/local/bin/mkcert
-    else
-      echo "❌ Не удалось определить пакетный менеджер. Установи mkcert вручную."
-      exit 1
-    fi
-  else
-    echo "❌ Неподдерживаемая ОС для автоустановки mkcert. Сделай вручную."
-    exit 1
+    return
   fi
+
+  if [[ "$UNAME" == "Linux" ]]; then
+    # Попытка установить инструменты NSS (название пакета отличается на дистрибутивах)
+    if command -v apt-get >/dev/null 2>&1; then
+      # ALT Linux, Debian, Ubuntu (apt-rpm/apt-deb) — пробуем оба названия
+      sudo apt-get update || true
+      sudo apt-get install -y nss-tools || sudo apt-get install -y libnss3-tools || true
+    elif command -v dnf >/dev/null 2>&1; then
+      sudo dnf install -y nss-tools || true
+    elif command -v zypper >/dev/null 2>&1; then
+      sudo zypper --non-interactive in mozilla-nss-tools || true
+    elif command -v pacman >/dev/null 2>&1; then
+      sudo pacman -Sy --noconfirm nss || true
+    fi
+
+    # Скачиваем бинарник mkcert
+    TMP_BIN="$(mktemp)"
+    curl -fsSL "https://github.com/FiloSottile/mkcert/releases/latest/download/mkcert-$(uname -s | tr '[:upper:]' '[:lower:]')-amd64" -o "$TMP_BIN"
+    chmod +x "$TMP_BIN"
+    sudo mv "$TMP_BIN" /usr/local/bin/mkcert
+
+    return
+  fi
+
+  echo "❌ Неподдерживаемая ОС для автоустановки mkcert. Установи вручную или используй OpenSSL (вариант A)."
+  exit 1
 }
 
 gen_localhost_cert () {
   local target_dir="$1"
   mkdir -p "$target_dir"
   (cd "$target_dir"
-    mkcert -install
+    mkcert -install || true
     mkcert -key-file localhost-key.pem -cert-file localhost.pem localhost 127.0.0.1 ::1
   )
 }
